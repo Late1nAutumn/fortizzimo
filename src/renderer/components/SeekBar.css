@@ -1,0 +1,38 @@
+.seek-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+}
+.seek-bar-time {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+  text-align: center;
+}
+.seek-bar-range,
+.volume-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--seek-pct), #3a3e48 var(--seek-pct));
+  cursor: pointer;
+}
+.seek-bar-range::-webkit-slider-thumb,
+.volume-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.seek-bar-range:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

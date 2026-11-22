@@ -1,0 +1,10 @@
+.availability-badge {
+  display: inline-flex;
+  flex: none;
+}
+.availability-badge--offline {
+  color: var(--text-faint);
+}
+.availability-badge--missing {
+  color: var(--warn);
+}

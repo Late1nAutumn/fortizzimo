@@ -1,0 +1,33 @@
+.settings-view {
+  max-width: 820px;
+}
+.settings-section {
+  padding: 16px 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-heading {
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.settings-label {
+  color: var(--text-dim);
+  min-width: 140px;
+  display: inline-block;
+}
+.settings-note {
+  margin: 4px 0 12px;
+  line-height: 1.5;
+}
+.settings-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  user-select: text;
+  margin-bottom: 8px;
+}

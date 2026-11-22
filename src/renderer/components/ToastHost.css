@@ -1,0 +1,11 @@
+.toast-host {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--playerbar-height) + 16px);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+  pointer-events: none;
+}

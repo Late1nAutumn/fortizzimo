@@ -1,0 +1,12 @@
+.albums-view-header {
+  padding-top: 20px;
+}
+.albums-view-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+}
+.albums-view-cta {
+  margin-top: 12px;
+}

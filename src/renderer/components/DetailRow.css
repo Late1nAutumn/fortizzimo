@@ -1,0 +1,15 @@
+.detail-row {
+  display: flex;
+  gap: 12px;
+}
+.detail-row-label {
+  width: 120px;
+  flex: none;
+  color: var(--text-dim);
+}
+.detail-row-value {
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+  user-select: text;
+}

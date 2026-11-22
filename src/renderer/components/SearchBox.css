@@ -1,0 +1,27 @@
+.searchbox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 320px;
+  margin-left: 8px;
+}
+.searchbox-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-faint);
+}
+.searchbox-input {
+  width: 100%;
+  padding-left: 30px;
+  padding-right: 28px;
+  border-radius: 16px;
+}
+.searchbox-clear {
+  position: absolute;
+  right: 8px;
+  color: var(--text-faint);
+  display: flex;
+}
+.searchbox-clear:hover {
+  color: var(--text);
+}

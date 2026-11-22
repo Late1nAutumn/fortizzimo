@@ -1,0 +1,33 @@
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 420px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  box-shadow: var(--shadow);
+  line-height: 1.4;
+  user-select: text;
+}
+.toast--warn {
+  border-left-color: var(--warn);
+}
+.toast--error {
+  border-left-color: var(--danger);
+}
+.toast-message {
+  flex: 1;
+  word-break: break-word;
+}
+.toast-close {
+  display: flex;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+.toast-close:hover {
+  color: var(--text);
+}

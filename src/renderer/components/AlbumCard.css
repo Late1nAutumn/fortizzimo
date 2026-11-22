@@ -1,0 +1,50 @@
+.album-card {
+  min-width: 0;
+  cursor: pointer;
+}
+.album-card-cover {
+  position: relative;
+}
+.album-card-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s;
+  box-shadow: var(--shadow);
+}
+.album-card:hover .album-card-play {
+  opacity: 1;
+  transform: none;
+}
+.album-card-offline {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 3px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--text-dim);
+  display: flex;
+}
+.album-card--offline .cover-image {
+  filter: grayscale(0.7) brightness(0.7);
+}
+.album-card-title {
+  margin-top: 8px;
+  font-weight: 600;
+}
+.album-card-artist {
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: 12px;
+}

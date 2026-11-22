@@ -1,0 +1,8 @@
+.playlist-view-header {
+  padding-top: 20px;
+}
+.playlist-view-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}

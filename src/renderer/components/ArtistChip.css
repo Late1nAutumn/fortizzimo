@@ -1,0 +1,12 @@
+.artist-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--bg-elev-2);
+}
+.artist-chip:hover {
+  background: var(--bg-hover);
+}

@@ -1,0 +1,70 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal {
+  width: 480px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.modal--wide {
+  width: 760px;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  padding: 14px 12px 10px 20px;
+}
+.modal-title {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+}
+.modal-body {
+  padding: 4px 20px 16px;
+  overflow: auto;
+  line-height: 1.5;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border);
+}
+.modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.modal-field input,
+.modal-field select {
+  width: 100%;
+}
+.modal-inline-row {
+  display: flex;
+  gap: 8px;
+}
+.modal-inline-row input {
+  flex: 1;
+}
+.modal-error {
+  color: var(--danger);
+  margin-top: 8px;
+}
+.modal-warn {
+  color: var(--warn);
+  margin-top: 8px;
+}

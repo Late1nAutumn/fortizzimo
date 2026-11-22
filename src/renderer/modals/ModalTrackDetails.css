@@ -1,0 +1,9 @@
+.track-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.track-details-action {
+  align-self: flex-start;
+  margin-top: 8px;
+}

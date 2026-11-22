@@ -1,0 +1,17 @@
+node_modules/
+out/
+dist/
+.devapp/
+vendor/mpv/*.exe
+vendor/mpv/*.com
+vendor/mpv/*.dll
+vendor/helper/
+helper/**/bin/
+helper/**/obj/
+test/.fixtures/
+test-results/
+coverage/
+*.log
+.env
+.vscode/
+.idea/

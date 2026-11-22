@@ -1,0 +1,17 @@
+.exclusion-dir-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.exclusion-dir-row:hover {
+  background: var(--bg-hover);
+}
+.exclusion-dir-icon {
+  color: var(--warn);
+  flex: none;
+}
+.exclusion-dir-name {
+  flex: 1;
+}

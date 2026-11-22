@@ -1,0 +1,45 @@
+.album-detail-header {
+  display: flex;
+  gap: 24px;
+  padding: 24px 0 20px;
+}
+.album-detail-cover {
+  width: 200px;
+  flex: none;
+}
+.album-detail-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  user-select: text;
+}
+.album-detail-kind {
+  color: var(--text-faint);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.album-detail-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  word-break: break-word;
+}
+.album-detail-artist {
+  align-self: flex-start;
+  font-size: 15px;
+  color: var(--accent);
+}
+.album-detail-artist:hover {
+  text-decoration: underline;
+}
+.album-detail-offline {
+  color: var(--warn);
+}
+.album-detail-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}

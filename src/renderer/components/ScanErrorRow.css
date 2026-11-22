@@ -1,0 +1,28 @@
+.scan-error-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  margin-bottom: 6px;
+}
+.scan-error-stage {
+  flex: none;
+  width: 96px;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--warn);
+}
+.scan-error-text {
+  flex: 1;
+  min-width: 0;
+  user-select: text;
+}
+.scan-error-path {
+  word-break: break-all;
+}
+.scan-error-message {
+  margin-top: 2px;
+  font-size: 12px;
+}

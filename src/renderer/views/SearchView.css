@@ -1,0 +1,21 @@
+.search-view-header {
+  padding-top: 20px;
+}
+.search-view-section {
+  margin-bottom: 20px;
+}
+.search-view-heading {
+  font-size: 15px;
+  margin: 0 0 10px;
+  color: var(--text-dim);
+}
+.search-view-artists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.search-view-albums {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 150px);
+  gap: 16px;
+}

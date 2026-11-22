@@ -1,0 +1,113 @@
+// Library, scanning, grouping and remap tuning.
+
+export const ROOT_MODE = Object.freeze({
+  ABSOLUTE: 'absolute',
+  APP_VOLUME: 'app_volume',
+});
+
+export const LIBRARY_STATUS = Object.freeze({
+  ONLINE: 'online',
+  OFFLINE: 'offline',
+});
+
+export const REMAP_HINT = Object.freeze({
+  NO_MATCH: 'no_match',
+  MULTIPLE_MATCHES: 'multiple_matches',
+  PATH_MISSING: 'path_missing',
+  VERIFY_FAILED: 'verify_failed',
+  HELPER_UNAVAILABLE: 'helper_unavailable',
+});
+
+export const AVAILABILITY = Object.freeze({
+  AVAILABLE: 'available',
+  OFFLINE: 'offline',
+  MISSING: 'missing',
+});
+
+export const SCAN_MODE = Object.freeze({
+  INCREMENTAL: 'incremental',
+  FULL: 'full',
+});
+
+export const SCAN_STATUS = Object.freeze({
+  RUNNING: 'running',
+  DONE: 'done',
+  CANCELLED: 'cancelled',
+  FAILED: 'failed',
+});
+
+export const SCAN_PHASE = Object.freeze({
+  WALK: 'walk',
+  DIFF: 'diff',
+  PARSE: 'parse',
+  REMOVE: 'remove',
+  GROUP: 'group',
+  COVERS: 'covers',
+  SEARCH: 'search',
+});
+
+export const SCAN_ERROR_STAGE = Object.freeze({
+  WALK: 'walk',
+  TAGS: 'tags',
+  CUE_PARSE: 'cue_parse',
+  CUE_FILE_REF: 'cue_file_ref',
+  CUE_DUPLICATE: 'cue_duplicate',
+  COVER: 'cover',
+  THUMB: 'thumb',
+});
+
+export const SEVERITY = Object.freeze({
+  ERROR: 'error',
+  INFO: 'info',
+});
+
+export const CUE_STATUS = Object.freeze({
+  ACTIVE: 'active',
+  REJECTED_DUPLICATE: 'rejected_duplicate',
+  ERROR: 'error',
+});
+
+export const COVER_SRC_KIND = Object.freeze({
+  FOLDER: 'folder',
+  EMBEDDED: 'embedded',
+  DIR_IMAGE: 'dir_image',
+});
+
+export const SCAN_IO_CONCURRENCY = 2;
+export const SCAN_PROGRESS_THROTTLE_MS = 200;
+export const SCAN_RUNS_KEPT = 3;
+export const STATUS_STAT_TIMEOUT_MS = 2000;
+
+export const CUE_MOJIBAKE_MAX = 0.15;
+export const CUE_FRAMES_PER_SECOND = 75;
+
+export const DISC_DIR_RE = /^(?:cd|disc|disk)[\s._-]*\d{1,2}\b.*$/i;
+export const ARTIST_ALBUM_DIR_RE = /^(.+?)(?:\s+[-–]\s+|\+-\+)(.+)$/;
+export const TRACK_PREFIX_RE = /^\d{1,3}(?:[\s._)\]-]|$)/;
+export const FILENAME_ARTIST_TITLE_RE = /^(.+?)\s*(?:\s-\s|\+-\+|\s–\s)\s*(.+)$/;
+export const ALBUM_DIR_MIN_FILES = 2;
+export const SORT_DISC_PAD = 3;
+export const SORT_TRACK_PAD = 4;
+export const SORT_SUB_PAD = 3;
+export const SORT_NO_TRACK_NO = 9999;
+export const ALBUM_DIR_TRACKNO_RATIO = 0.5;
+
+export const VARIOUS_ARTISTS = 'Various Artists';
+export const UNKNOWN_ARTIST = 'Unknown Artist';
+export const UNKNOWN_ALBUM = 'Unknown Album';
+export const GROUP_KEY_SEP = '\u0001';
+export const SINGLE_GROUP_PREFIX = 'single';
+
+export const THUMB_SIZES = Object.freeze([320, 512]);
+export const THUMB_SMALL = 320;
+export const THUMB_LARGE = 512;
+export const THUMB_WEBP_QUALITY = 78;
+
+export const REMAP_SAMPLE_SIZE = 30;
+export const REMAP_VERIFY_RATIO = 0.8;
+export const REMAP_VERIFY_CONCURRENCY = 8;
+export const REMAP_ACCESS_TIMEOUT_MS = 2000;
+export const DRIVE_CHANGE_DEBOUNCE_MS = 1500;
+export const OFFLINE_POLL_FALLBACK_MS = 10000;
+
+export const LONG_PATH_THRESHOLD = 240;

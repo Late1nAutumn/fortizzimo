@@ -1,0 +1,15 @@
+.cover-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--bg-elev-2);
+}
+.cover-image--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  background: linear-gradient(135deg, #2a2d36, #1f2128);
+}

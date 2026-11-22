@@ -1,0 +1,33 @@
+.artist-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+.artist-row:hover {
+  background: var(--bg-hover);
+}
+.artist-row-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg-elev-2);
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.artist-row-name {
+  flex: 1;
+}
+.artist-row-count {
+  font-size: 12px;
+}

@@ -1,0 +1,27 @@
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-rows: 1fr var(--playerbar-height);
+  grid-template-areas:
+    'sidebar main'
+    'player player';
+  height: 100%;
+}
+.app--queue-open {
+  grid-template-columns: var(--sidebar-width) 1fr var(--queue-width);
+  grid-template-areas:
+    'sidebar main queue'
+    'player player player';
+}
+.app-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.app-view {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}

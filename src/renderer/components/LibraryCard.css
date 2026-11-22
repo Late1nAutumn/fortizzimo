@@ -1,0 +1,63 @@
+.library-card {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+}
+.library-card--offline {
+  border-color: #4a3b22;
+}
+.library-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--bg-elev-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex: none;
+}
+.library-card--offline .library-card-icon {
+  color: var(--warn);
+}
+.library-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.library-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.library-card-status {
+  font-size: 11px;
+  font-weight: 400;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(94, 197, 139, 0.15);
+  color: var(--ok);
+}
+.library-card-status--offline {
+  background: rgba(233, 180, 76, 0.15);
+  color: var(--warn);
+}
+.library-card-path {
+  user-select: text;
+}
+.library-card-hint {
+  color: var(--warn);
+}
+.library-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

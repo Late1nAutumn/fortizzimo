@@ -1,0 +1,21 @@
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  text-align: left;
+  min-width: 0;
+}
+.sidebar-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.sidebar-item--active {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.sidebar-item-icon {
+  flex: none;
+}

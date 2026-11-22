@@ -1,0 +1,11 @@
+.cover-viewer-img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 200px);
+  margin: 0 auto;
+  border-radius: var(--radius);
+}
+.cover-viewer-note {
+  text-align: center;
+  margin-top: 8px;
+}

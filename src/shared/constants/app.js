@@ -5,6 +5,8 @@ export const DATA_DIR_NAME = 'data';
 export const DB_FILE_NAME = 'library.db';
 export const DB_BUSY_TIMEOUT_MS = 5000;
 export const QUIT_SCAN_WAIT_MS = 3000;
+// Delay between answering the reset request and relaunching, so the renderer gets the reply.
+export const RESET_RELAUNCH_DELAY_MS = 300;
 export const CUE_PREVIEW_BYTES = 4096;
 export const WINDOW_WIDTH = 1280;
 export const WINDOW_HEIGHT = 820;
@@ -132,6 +134,7 @@ export const MODAL = Object.freeze({
   CHANGE_COVER: 'CHANGE_COVER',
   MOVE_TO_CATEGORY: 'MOVE_TO_CATEGORY',
   CATEGORY_NAME: 'CATEGORY_NAME',
+  RESET_DATA: 'RESET_DATA',
 });
 
 export const ALBUM_CARD_WIDTH = 180;

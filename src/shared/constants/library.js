@@ -26,6 +26,8 @@ export const AVAILABILITY = Object.freeze({
 
 // Bump when tag reading / text repair changes: the next scan re-reads every file once.
 export const SCAN_PARSER_VERSION = 2;
+// Per-library settings key (+ library id) holding the parser version the library was last read with.
+export const SCAN_PARSER_VERSION_KEY_PREFIX = 'scan.parserVersion.';
 
 export const SCAN_MODE = Object.freeze({
   INCREMENTAL: 'incremental',

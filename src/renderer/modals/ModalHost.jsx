@@ -11,6 +11,7 @@ import ModalAddToPlaylist from './ModalAddToPlaylist.jsx';
 import ModalChangeCover from './ModalChangeCover.jsx';
 import ModalMoveToCategory from './ModalMoveToCategory.jsx';
 import ModalCategoryName from './ModalCategoryName.jsx';
+import ModalResetData from './ModalResetData.jsx';
 
 const MODALS = Object.freeze({
   [MODAL.CONFIRM]: ModalConfirm,
@@ -24,6 +25,7 @@ const MODALS = Object.freeze({
   [MODAL.CHANGE_COVER]: ModalChangeCover,
   [MODAL.MOVE_TO_CATEGORY]: ModalMoveToCategory,
   [MODAL.CATEGORY_NAME]: ModalCategoryName,
+  [MODAL.RESET_DATA]: ModalResetData,
 });
 
 export default function ModalHost() {

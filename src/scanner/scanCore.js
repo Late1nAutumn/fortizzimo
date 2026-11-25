@@ -5,6 +5,7 @@ import {
   FILE_KIND,
   SCAN_MODE,
   SCAN_PARSER_VERSION,
+  SCAN_PARSER_VERSION_KEY_PREFIX,
   SCAN_PHASE,
   SCAN_STATUS,
   SCAN_ERROR_STAGE,
@@ -123,7 +124,7 @@ export async function runScan(o) {
     );
     const forceDirs = new Set(onlyDirs || []);
     // Tag reading rules changed since this library was last parsed -> re-read every file once.
-    const parserKey = `scan.parserVersion.${lib.id}`;
+    const parserKey = `${SCAN_PARSER_VERSION_KEY_PREFIX}${lib.id}`;
     const parserRow = db.prepare('SELECT value_json FROM settings WHERE key = ?').get(parserKey);
     const parserStale = (parserRow ? Number(JSON.parse(parserRow.value_json)) : 0) < SCAN_PARSER_VERSION;
     const toParse = [];

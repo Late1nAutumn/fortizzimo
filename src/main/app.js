@@ -12,6 +12,7 @@ import {
   VOLUME_MIN,
   VOLUME_MAX,
   QUIT_SCAN_WAIT_MS,
+  RESET_RELAUNCH_DELAY_MS,
   CUE_PREVIEW_BYTES,
   USER_SELECTABLE_ENCODINGS,
   THEME,
@@ -40,6 +41,7 @@ import { createPlaylistRepo } from './db/repos/playlistRepo.js';
 import { createQueueRepo } from './db/repos/queueRepo.js';
 import { createCategoryRepo } from './db/repos/categoryRepo.js';
 import { resolveRefs } from './db/repos/trackSql.js';
+import { resetUserData } from './db/resetData.js';
 import { createHelperClient } from './audio/helperClient.js';
 import { createVolumeIdentity } from './library/volumeIdentity.js';
 import { createLibraryService } from './library/libraryService.js';
@@ -241,6 +243,24 @@ export function startApp(paths) {
     },
     [CH.APP_GET_INFO]: () => ({ version: app.getVersion(), appDir: paths.appDir, dataDir: paths.dataDir }),
     [CH.APP_OPEN_LOGS_DIR]: () => shell.openPath(logsDir()),
+    // FR-99e: wipe user data, then relaunch so no service keeps stale in-memory state.
+    [CH.APP_RESET_ALL]: async ({ includeSettings }) => {
+      if (scanController.isRunning()) {
+        scanController.cancel();
+        await scanController.waitIdle(QUIT_SCAN_WAIT_MS * 3);
+      }
+      await player.stop();
+      queue.clear();
+      resetUserData(db, { includeSettings: !!includeSettings });
+      assertInsideDataDir(paths.coversDir);
+      fs.rmSync(paths.coversDir, { recursive: true, force: true });
+      fs.mkdirSync(paths.coversDir, { recursive: true });
+      log.info(`all user data reset (settings ${includeSettings ? 'reset' : 'kept'})`);
+      setTimeout(() => {
+        app.relaunch();
+        shutdown({ persist: false });
+      }, RESET_RELAUNCH_DELAY_MS);
+    },
     [CH.DIALOG_PICK_FOLDER]: async ({ defaultPath }) => {
       const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], defaultPath });
       return r.canceled ? null : r.filePaths[0];
@@ -511,11 +531,11 @@ export function startApp(paths) {
 
   // ---- quit (FR-90)
   let quitting = false;
-  async function shutdown() {
+  async function shutdown({ persist = true } = {}) {
     if (quitting) return;
     quitting = true;
     try {
-      await player.persistOnQuit();
+      if (persist) await player.persistOnQuit();
       scanController.shutdown();
       await scanController.waitIdle(QUIT_SCAN_WAIT_MS);
       await mpv.quit();

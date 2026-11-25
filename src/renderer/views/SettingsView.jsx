@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './SettingsView.css';
 import { CH, EV } from '../../shared/channels.js';
-import { SETTING, THEME, CJK_FONT } from '../../shared/constants/index.js';
+import { SETTING, THEME, CJK_FONT, MODAL } from '../../shared/constants/index.js';
 import { invoke, on } from '../api/fz.js';
 import { useUiStore } from '../stores/uiStore.js';
 import DeviceSelect from '../components/DeviceSelect.jsx';
@@ -25,6 +25,7 @@ const CJK_FONT_SAMPLE = '汉字とかな 吉田拓郎 直骨 ABC 123';
 
 export default function SettingsView() {
   const toast = useUiStore((s) => s.toast);
+  const openModal = useUiStore((s) => s.openModal);
   const [settings, setSettings] = useState(null);
   const [devices, setDevices] = useState([]);
   const [info, setInfo] = useState(null);
@@ -149,6 +150,16 @@ export default function SettingsView() {
         <p className="settings-note muted">All library data, playlists and settings live in the data folder. Copy the whole application folder to move them to another computer.</p>
         <button className="btn" onClick={() => err(invoke(CH.APP_OPEN_LOGS_DIR))}>
           Open Log Folder
+        </button>
+      </section>
+
+      <section className="settings-section">
+        <h2 className="settings-heading">Reset</h2>
+        <p className="settings-note muted">
+          Remove all libraries, scan results, playlists, the queue, categories and custom covers. Music files are not touched.
+        </p>
+        <button className="btn btn--danger" onClick={() => openModal(MODAL.RESET_DATA)}>
+          Reset All Data...
         </button>
       </section>
     </div>

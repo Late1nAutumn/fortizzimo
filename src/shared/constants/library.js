@@ -24,6 +24,9 @@ export const AVAILABILITY = Object.freeze({
   MISSING: 'missing',
 });
 
+// Bump when tag reading / text repair changes: the next scan re-reads every file once.
+export const SCAN_PARSER_VERSION = 2;
+
 export const SCAN_MODE = Object.freeze({
   INCREMENTAL: 'incremental',
   FULL: 'full',
@@ -82,6 +85,8 @@ export const CUE_MOJIBAKE_MAX = 0.15;
 export const CUE_FRAMES_PER_SECOND = 75;
 
 export const DISC_DIR_RE = /^(?:cd|disc|disk)[\s._-]*\d{1,2}\b.*$/i;
+// Disc marker at the end of an album title: "X (Disc 1)", "X Disc.2", "X [CD3]", "X - DISC1".
+export const DISC_SUFFIX_RE = /[\s_~:\-]*[(\[{（【]?\s*(?:disc|disk|cd)\s*[.#_-]?\s*(\d{1,2})\s*[)\]}）】]?\s*$/i;
 export const ARTIST_ALBUM_DIR_RE = /^(.+?)(?:\s+[-–]\s+|\+-\+)(.+)$/;
 export const TRACK_PREFIX_RE = /^\d{1,3}(?:[\s._)\]-]|$)/;
 export const FILENAME_ARTIST_TITLE_RE = /^(.+?)\s*(?:\s-\s|\+-\+|\s–\s)\s*(.+)$/;

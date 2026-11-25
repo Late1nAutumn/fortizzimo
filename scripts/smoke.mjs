@@ -26,6 +26,7 @@ const shot = (n) => win.screenshot({ path: path.join(shots, n + '.png') });
 
 let libs = (await call('library:list')).data;
 if (!libs.length) {
+  await shot('00-first-run');
   const r = await call('library:add', { path: libRoot });
   console.log('add', JSON.stringify(r).slice(0, 300));
   await win.evaluate(() => window.location.reload());
@@ -93,6 +94,52 @@ await shot('05-libraries');
 await win.locator('.sidebar-item', { hasText: 'Settings' }).click();
 await win.waitForTimeout(800);
 await shot('06-settings');
+await win.locator('.theme-swatch', { hasText: 'Plum' }).click();
+await win.waitForTimeout(500);
+await win.locator('.sidebar-item', { hasText: 'Albums' }).click();
+await win.waitForTimeout(800);
+await shot('07-theme-plum');
+await win.locator('.sidebar-item', { hasText: 'Settings' }).click();
+await win.locator('.theme-swatch', { hasText: 'Slate' }).click();
 await call('player:pause');
+
+// Grouping / text checks on the real library (FR-36b, FR-39).
+const all = (await call('browse:albums', { sort: 'artist', dir: 'asc' })).data;
+for (const re of [/steins/i, /love ?live/i]) {
+  console.log('albums', re, all.filter((a) => re.test(a.title)).map((a) => `${a.title} | ${a.albumArtist} | ${a.trackCount}t ${a.discCount}d`));
+}
+const wavs = (await call('browse:tracks', { sort: 'title', dir: 'asc' })).data.filter((t) => t.format === 'wav');
+console.log('wav titles', wavs.slice(0, 10).map((t) => `${t.title} / ${t.artist} / ${t.album}`));
+const multiDisc = all.find((a) => a.discCount > 1 && a.trackCount > 1);
+
+// Categories (FR-94): two levels; selecting the parent lists the child's tracks; the queue is untouched.
+const multi = all.filter((a) => a.trackCount > 1);
+const top = (await call('category:create', { parentId: null, name: 'Smoke Top' })).data.id;
+const sub = (await call('category:create', { parentId: top, name: 'Smoke Sub' })).data.id;
+await call('category:assign', { albumIds: [multi[0].id], categoryId: top });
+await call('category:assign', { albumIds: [multi[1].id, multi[2].id], categoryId: sub });
+const queueBefore = JSON.stringify((await call('queue:get')).data.items.map((i) => i.ref));
+const catTracks = (await call('category:tracks', { categoryId: top })).data;
+const expected = multi[0].trackCount + multi[1].trackCount + multi[2].trackCount;
+console.log('category tracks', catTracks.length, 'expected', expected);
+await win.locator('.sidebar-item', { hasText: 'Categories' }).click();
+await win.waitForTimeout(600);
+await shot('08-uncategorized');
+await win.locator('.category-node-row', { hasText: 'Smoke Top' }).click();
+await win.locator('.category-node-row', { hasText: 'Smoke Top' }).locator('.category-node-toggle').click();
+await win.waitForTimeout(800);
+await shot('09-category');
+const queueAfter = JSON.stringify((await call('queue:get')).data.items.map((i) => i.ref));
+console.log('queue untouched by browsing', queueBefore === queueAfter);
+await call('category:delete', { id: top });
+console.log('uncategorized after delete', (await call('category:tree', {})).data.uncategorized);
+if (multiDisc) {
+  await win.locator('.sidebar-item', { hasText: 'Albums' }).click();
+  await win.locator('.searchbox-input').fill(multiDisc.title);
+  await win.waitForTimeout(800);
+  await win.locator('.album-card', { hasText: multiDisc.title }).first().click();
+  await win.waitForTimeout(1000);
+  await shot('10-multi-disc');
+}
 await app.close();
 console.log('done');

@@ -1,33 +1,51 @@
 .track-table {
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 0 24px 24px;
+  /* Columns collapse by the list's own width (narrow when the category tree and queue are open). */
+  container-type: inline-size;
 }
 .track-table-head,
 .track-row {
   display: grid;
-  grid-template-columns: 1fr minmax(120px, 0.6fr) 70px 60px;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(80px, 0.6fr) 70px 60px;
   align-items: center;
   gap: 12px;
   padding: 0 10px;
 }
-.track-table--no.track-table-head,
-.track-table--no .track-row,
-.track-table-head.track-table--no {
-  grid-template-columns: 40px 1fr minmax(120px, 0.6fr) 70px 60px;
+.track-table--album.track-table-head,
+.track-row--album {
+  grid-template-columns: 36px minmax(0, 1fr) minmax(80px, 0.5fr) minmax(80px, 0.5fr) 70px 60px;
 }
-.track-table--album.track-table-head {
-  grid-template-columns: 1fr minmax(120px, 0.5fr) minmax(120px, 0.5fr) 70px 60px;
+@container (max-width: 720px) {
+  .track-table--album.track-table-head,
+  .track-row--album {
+    grid-template-columns: 36px minmax(0, 1fr) minmax(80px, 0.6fr) 70px 60px;
+  }
+  .track-table--album .tt-album,
+  .track-row--album .tt-album {
+    display: none;
+  }
 }
-.track-table--no.track-table--album.track-table-head {
-  grid-template-columns: 40px 1fr minmax(120px, 0.5fr) minmax(120px, 0.5fr) 70px 60px;
+@container (max-width: 520px) {
+  .track-table-head,
+  .track-row,
+  .track-table--album.track-table-head,
+  .track-row--album {
+    grid-template-columns: 36px minmax(0, 1fr) minmax(70px, 0.6fr) 60px;
+  }
+  .tt-format {
+    display: none;
+  }
 }
 .track-table-head {
   position: sticky;
   top: 0;
   z-index: 2;
   height: 32px;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
   color: var(--text-faint);
   font-size: 11px;

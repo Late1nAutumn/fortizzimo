@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import './AlbumsView.css';
 import { CH } from '../../shared/channels.js';
-import { ALBUM_SORT, SORT_DIR, SETTING, VIEW } from '../../shared/constants/index.js';
+import { ALBUM_SORT, SORT_DIR, SETTING } from '../../shared/constants/index.js';
 import { invoke } from '../api/fz.js';
 import { useFetch } from '../hooks/useFetch.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
-import { useUiStore } from '../stores/uiStore.js';
 import AlbumGrid from '../components/AlbumGrid.jsx';
 
 const SORT_OPTIONS = Object.freeze([
@@ -18,36 +17,16 @@ const SORT_OPTIONS = Object.freeze([
 export default function AlbumsView() {
   const version = useLibraryStore((s) => s.dataVersion);
   const filter = useLibraryStore((s) => s.libraryFilter);
-  const libraries = useLibraryStore((s) => s.libraries);
-  const goRoot = useUiStore((s) => s.goRoot);
   const [sort, setSort] = useState(ALBUM_SORT.ARTIST);
-  const [hideSingles, setHideSingles] = useState(false);
   const dir = sort === ALBUM_SORT.ADDED ? SORT_DIR.DESC : SORT_DIR.ASC;
   const { data } = useFetch(CH.BROWSE_ALBUMS, { libraryId: filter, sort, dir }, [version, filter, sort]);
-  const albums = (data || []).filter((a) => !hideSingles || !a.isSingle);
-
-  if (!libraries.length) {
-    return (
-      <div className="view">
-        <div className="view-empty">
-          No music library yet.
-          <br />
-          <button className="btn btn--primary albums-view-cta" onClick={() => goRoot(VIEW.LIBRARIES)}>
-            Add a Library Folder
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // One-track albums (loose singles, maxi-single leftovers) are left to Tracks / Artists / Search.
+  const albums = (data || []).filter((a) => a.trackCount > 1);
 
   const header = (
     <div className="view-header albums-view-header">
       <h1 className="view-title">Albums</h1>
       <span className="muted">{albums.length}</span>
-      <label className="albums-view-check">
-        <input type="checkbox" checked={hideSingles} onChange={(e) => setHideSingles(e.target.checked)} />
-        Hide singles
-      </label>
       <select
         value={sort}
         onChange={(e) => {

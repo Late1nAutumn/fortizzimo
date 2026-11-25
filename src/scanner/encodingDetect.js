@@ -115,6 +115,31 @@ function chardetHint(buf) {
   }
 }
 
+// EUC-JP / EUC-KR double-byte characters use 0xA1-0xFE for both bytes (EUC-JP also has the
+// 0x8E / 0x8F prefixes). GBK and Big5 allow lower trail bytes, so a buffer with such a pair
+// cannot be EUC and that candidate is dropped (kana occupy the same code points in GB2312
+// and EUC-JP, which otherwise makes GBK Japanese text look like EUC-JP).
+const EUC_ENCODINGS = new Set(['euc-jp', 'euc-kr']);
+export function isStructurallyEuc(buf, encoding) {
+  for (let i = 0; i < buf.length; i++) {
+    const b = buf[i];
+    if (b < 0x80) continue;
+    if (encoding === 'euc-jp' && b === 0x8e) {
+      if (!(buf[i + 1] >= 0xa1 && buf[i + 1] <= 0xdf)) return false;
+      i++;
+      continue;
+    }
+    if (encoding === 'euc-jp' && b === 0x8f) {
+      if (!(buf[i + 1] >= 0xa1 && buf[i + 1] <= 0xfe && buf[i + 2] >= 0xa1 && buf[i + 2] <= 0xfe)) return false;
+      i += 2;
+      continue;
+    }
+    if (b < 0xa1 || b > 0xfe || !(buf[i + 1] >= 0xa1 && buf[i + 1] <= 0xfe)) return false;
+    i++;
+  }
+  return true;
+}
+
 export function decodeWith(buf, encoding) {
   if (encoding === 'utf8') {
     const start = buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf ? 3 : 0;
@@ -140,6 +165,10 @@ export function detect(buf, { candidates = CUE_CANDIDATE_ENCODINGS } = {}) {
   let best = null;
   let second = -Infinity;
   for (const enc of candidates) {
+    if (EUC_ENCODINGS.has(enc) && !isStructurallyEuc(buf, enc)) {
+      scores[enc] = -Infinity;
+      continue;
+    }
     const text = iconv.decode(buf, enc);
     let s = scoreText(text, enc);
     if (enc === hint) s += CHARDET_HINT_BONUS;

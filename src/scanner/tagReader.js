@@ -1,13 +1,15 @@
 import { parseFile } from 'music-metadata';
 import { PROBE_FALLBACK_EXTENSIONS } from '../shared/constants/index.js';
-import { repairLegacyFields } from './legacyText.js';
+import { repairLegacyFields, decodeRawFields } from './legacyText.js';
+import { readRiffInfo } from './riffInfo.js';
 import { readFlacCuesheet } from './flacCuesheetBlock.js';
 import { mpvProbe } from './mpvProbe.js';
 
 const PROBE_SET = new Set(PROBE_FALLBACK_EXTENSIONS);
 const REPAIRABLE = Object.freeze(['title', 'artist', 'album', 'albumArtist', 'genre']);
-// Only these tag formats store legacy 8-bit text that may really be GBK/Shift-JIS (FR-39).
-const LEGACY_TAG_TYPES = Object.freeze(['ID3v1', 'ID3v2.2', 'ID3v2.3']);
+// These tag formats store 8-bit text without a declared encoding; it may really be
+// GBK / Shift-JIS (FR-39). 'exif' is music-metadata's name for RIFF INFO (WAV) tags.
+const LEGACY_TAG_TYPES = Object.freeze(['ID3v1', 'ID3v2.2', 'ID3v2.3', 'exif', 'AIFF']);
 
 function firstString(v) {
   if (v == null) return null;
@@ -36,7 +38,9 @@ function fromMusicMetadata(mm) {
     genre: firstString(c.genre),
   };
   const legacy = Object.keys(mm.native || {}).some((k) => LEGACY_TAG_TYPES.includes(k));
-  const repaired = legacy ? repairLegacyFields(fields).fields : fields;
+  // Unicode tag formats (Vorbis, APEv2, ID3v2.4, MP4) can still hold double-encoded text;
+  // only dense mojibake is repaired there.
+  const repaired = repairLegacyFields(fields, { strict: !legacy }).fields;
   return {
     durationSec: f.duration ?? null,
     codec: f.codec || null,
@@ -72,6 +76,7 @@ export async function readTags(absPath, ext, { mpvConsolePath } = {}) {
     try {
       const mm = await parseFile(absPath, { skipCovers: true, duration: false, includeChapters: false });
       result = fromMusicMetadata(mm);
+      if (ext === 'wav') await applyRiffInfo(absPath, mm, result);
       // Cover presence check without decoding: music-metadata lists pictures only when not skipped.
       result.hasEmbeddedCover = null;
     } catch (e) {
@@ -105,6 +110,20 @@ export async function readTags(absPath, ext, { mpvConsolePath } = {}) {
     }
   }
   return result;
+}
+
+// WAV: decode RIFF INFO from the raw bytes when it is the only tag source (see riffInfo.js).
+async function applyRiffInfo(absPath, mm, result) {
+  const types = Object.keys(mm.native || {});
+  if (!types.includes('exif') || types.some((t) => t.startsWith('ID3'))) return;
+  try {
+    const raw = await readRiffInfo(absPath);
+    if (!raw) return;
+    const decoded = decodeRawFields(raw);
+    for (const [k, v] of Object.entries(decoded)) if (v.trim()) result.tags[k] = v.trim();
+  } catch {
+    // keep music-metadata's values
+  }
 }
 
 function pick(obj, keys) {

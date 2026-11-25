@@ -21,7 +21,7 @@
   padding: 0;
   border: none;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--accent) var(--seek-pct), #3a3e48 var(--seek-pct));
+  background: linear-gradient(to right, var(--accent) var(--seek-pct), var(--bg-active) var(--seek-pct));
   cursor: pointer;
 }
 .seek-bar-range::-webkit-slider-thumb,

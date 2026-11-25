@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import './QueuePanel.css';
 import { MODAL, QUEUE_ITEM_HEIGHT, TRACK_LIST_OVERSCAN } from '../../shared/constants/index.js';
@@ -8,7 +8,8 @@ import { useUiStore } from '../stores/uiStore.js';
 import { trackMenu, openMenu } from '../actions/menus.js';
 import QueueItem from './QueueItem.jsx';
 import IconTrash from '../icons/IconTrash.jsx';
-import IconPlaylist from '../icons/IconPlaylist.jsx';
+import IconPlaylistAdd from '../icons/IconPlaylistAdd.jsx';
+import { formatDuration } from '../util/format.js';
 
 // Virtualized play queue (a whole library can be queued from the Tracks view).
 export default function QueuePanel() {
@@ -18,6 +19,7 @@ export default function QueuePanel() {
   const [dragFrom, setDragFrom] = useState(null);
   const [dragOver, setDragOver] = useState(null);
   const scrollRef = useRef(null);
+  const totalSec = useMemo(() => items.reduce((sum, it) => sum + (it.durationSec || 0), 0), [items]);
   const v = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollRef.current,
@@ -40,13 +42,17 @@ export default function QueuePanel() {
   };
 
   return (
-    <aside className="queue-panel">
+    <aside className="queue-panel np-zone">
       <div className="queue-panel-header">
         <span className="queue-panel-title">Play Queue</span>
-        <span className="muted">{items.length}</span>
+        {items.length > 0 && (
+          <span className="queue-panel-count muted" title="Tracks in queue and total length">
+            {items.length} {items.length === 1 ? 'track' : 'tracks'} {'·'} {formatDuration(totalSec)}
+          </span>
+        )}
         <div className="queue-panel-actions">
-          <button className="icon-btn" title="Save as Playlist" disabled={!items.length} onClick={() => openModal(MODAL.PLAYLIST_NAME, { mode: 'fromQueue' })}>
-            <IconPlaylist />
+          <button className="icon-btn" title="Save Queue as Playlist" disabled={!items.length} onClick={() => openModal(MODAL.PLAYLIST_NAME, { mode: 'fromQueue' })}>
+            <IconPlaylistAdd />
           </button>
           <button className="icon-btn" title="Clear Queue" disabled={!items.length} onClick={() => queue.clear()}>
             <IconTrash />

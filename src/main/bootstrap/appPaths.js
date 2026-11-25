@@ -37,5 +37,6 @@ export function resolveVendorPaths() {
     mpvExe: path.join(base, 'mpv', 'mpv.exe'),
     mpvCom: path.join(base, 'mpv', 'mpv.com'),
     helperExe: path.join(base, 'helper', 'FortizzimoHelper.exe'),
+    iconFile: app.isPackaged ? path.join(process.resourcesPath, 'icon.ico') : path.join(app.getAppPath(), 'build', 'icon.ico'),
   };
 }

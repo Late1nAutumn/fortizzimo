@@ -17,12 +17,25 @@ extraResources:
   - from: vendor/helper
     to: helper
     filter: ['FortizzimoHelper.exe']
+  - from: build/icon.ico
+    to: icon.ico
 npmRebuild: true
 win:
   target:
-    - target: dir
+    - target: nsis
       arch: [x64]
-    - target: zip
-      arch: [x64]
-  signAndEditExecutable: false
-# No installer, no file associations, no protocol registration: portable folder only (FR-80..85).
+  icon: build/icon.ico
+  # No certificate: skip signing but still embed the icon and version info.
+  signExecutable: false
+# Per-user NSIS installer; data\ stays next to the exe (FR-80). See build/installer.nsh.
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: false
+  createStartMenuShortcut: true
+  shortcutName: Fortizzimo
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh
+  artifactName: Fortizzimo-Setup-${version}.${ext}

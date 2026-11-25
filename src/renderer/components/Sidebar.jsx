@@ -4,19 +4,19 @@ import { useUiStore } from '../stores/uiStore.js';
 import { usePlaylistStore } from '../stores/playlistStore.js';
 import SidebarItem from './SidebarItem.jsx';
 import IconAlbum from '../icons/IconAlbum.jsx';
+import IconCategory from '../icons/IconCategory.jsx';
 import IconArtist from '../icons/IconArtist.jsx';
 import IconTrack from '../icons/IconTrack.jsx';
-import IconFolder from '../icons/IconFolder.jsx';
 import IconLibrary from '../icons/IconLibrary.jsx';
 import IconSettings from '../icons/IconSettings.jsx';
 import IconPlaylist from '../icons/IconPlaylist.jsx';
 import IconPlus from '../icons/IconPlus.jsx';
 
 const NAV = [
+  { view: VIEW.CATEGORIES, label: 'Categories', Icon: IconCategory },
   { view: VIEW.ALBUMS, label: 'Albums', Icon: IconAlbum },
   { view: VIEW.ARTISTS, label: 'Artists', Icon: IconArtist },
   { view: VIEW.TRACKS, label: 'Tracks', Icon: IconTrack },
-  { view: VIEW.FOLDERS, label: 'Folders', Icon: IconFolder },
 ];
 
 export default function Sidebar() {
@@ -27,7 +27,6 @@ export default function Sidebar() {
 
   return (
     <nav className="sidebar">
-      <div className="sidebar-brand">Fortizzimo</div>
       <div className="sidebar-section">
         {NAV.map((n) => (
           <SidebarItem key={n.view} label={n.label} Icon={n.Icon} active={cur.view === n.view} onClick={() => goRoot(n.view)} />

@@ -13,6 +13,7 @@ import IconPlus from '../icons/IconPlus.jsx';
 import IconPlaylist from '../icons/IconPlaylist.jsx';
 
 const DETAIL_COVER_SIZE = 200;
+const discSection = (t) => ({ key: t.discNo || 1, label: `Disc ${t.discNo || 1}` });
 
 export default function AlbumDetailView({ params }) {
   const version = useLibraryStore((s) => s.dataVersion);
@@ -38,9 +39,9 @@ export default function AlbumDetailView({ params }) {
           {album.albumArtist}
         </button>
         <div className="album-detail-meta muted">
-          {[album.year, album.genre, `${album.trackCount} tracks`, multiDisc ? `${album.discCount} discs` : null, formatDuration(album.totalDurationSec)]
+          {[album.year, album.genre, `${album.trackCount} ${album.trackCount === 1 ? 'track' : 'tracks'}`, multiDisc ? `${album.discCount} discs` : null, formatDuration(album.totalDurationSec)]
             .filter(Boolean)
-            .join('  -  ')}
+            .join(' · ')}
           {!album.available && <span className="album-detail-offline"> - Library offline</span>}
         </div>
         <div className="album-detail-actions">
@@ -53,9 +54,12 @@ export default function AlbumDetailView({ params }) {
           <button className="btn" onClick={() => openModal(MODAL.ADD_TO_PLAYLIST, { payload: { albumId: album.id } })}>
             <IconPlaylist size={14} /> Add to Playlist
           </button>
+          <button className="btn" onClick={() => openModal(MODAL.CHANGE_COVER, { albumId: album.id, title: album.title })}>
+            Change Cover
+          </button>
         </div>
       </div>
     </div>
   );
-  return <TrackTable tracks={tracks} columns={{ no: true }} header={header} />;
+  return <TrackTable tracks={tracks} columns={{ no: true }} header={header} sectionOf={multiDisc ? discSection : undefined} />;
 }

@@ -19,7 +19,8 @@ function notFound() {
 }
 
 // fzimg://thumb/<size>/<hash>, fzimg://full/<albumId> (design §3.1 imageProtocol).
-export function handleImageProtocol({ dataDir, browseRepo, libraryService }) {
+// fzimg://file/<libId>/<rel> and fzimg://embedded/<libId>/<rel>: cover candidates (Change Cover...).
+export function handleImageProtocol({ dataDir, browseRepo, libraryService, coverService }) {
   protocol.handle(IMAGE_PROTOCOL, async (req) => {
     const url = new URL(req.url);
     const parts = url.pathname.split('/').filter(Boolean);
@@ -32,6 +33,26 @@ export function handleImageProtocol({ dataDir, browseRepo, libraryService }) {
       if (!fs.existsSync(file)) return notFound();
       const res = await net.fetch(pathToFileURL(file).toString());
       return new Response(res.body, { headers: { ...CACHE_HEADERS, 'Content-Type': 'image/webp' } });
+    }
+    if ((url.hostname === 'file' || url.hostname === 'embedded') && parts.length === 2) {
+      const libId = Number(parts[0]);
+      const rel = decodeURIComponent(parts[1]);
+      const embedded = url.hostname === 'embedded';
+      if (!libraryService.isOnline(libId) || !coverService.isServable(libId, rel, embedded)) return notFound();
+      const abs = libraryService.resolveTrackPath(libId, rel);
+      if (!abs) return notFound();
+      try {
+        if (embedded) {
+          const mm = await parseFile(abs, { skipCovers: false, duration: false });
+          const pics = mm.common.picture || [];
+          const pic = pics.find((p) => /front/i.test(p.type || '')) || pics[0];
+          if (!pic) return notFound();
+          return new Response(Buffer.from(pic.data), { headers: { 'Content-Type': pic.format || 'image/jpeg' } });
+        }
+        return net.fetch(pathToFileURL(abs).toString());
+      } catch {
+        return notFound();
+      }
     }
     if (url.hostname === 'full' && parts.length === 1) {
       const cover = browseRepo.coverForAlbum(Number(parts[0]));

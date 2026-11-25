@@ -1,10 +1,26 @@
 import { useEffect, useState } from 'react';
 import './SettingsView.css';
 import { CH, EV } from '../../shared/channels.js';
-import { SETTING } from '../../shared/constants/index.js';
+import { SETTING, THEME, CJK_FONT } from '../../shared/constants/index.js';
 import { invoke, on } from '../api/fz.js';
 import { useUiStore } from '../stores/uiStore.js';
 import DeviceSelect from '../components/DeviceSelect.jsx';
+import ThemeSwatch from '../components/ThemeSwatch.jsx';
+import { applyAppearance } from '../util/appearance.js';
+
+const THEME_OPTIONS = Object.freeze([
+  { value: THEME.SLATE, label: 'Slate' },
+  { value: THEME.OCEAN, label: 'Ocean' },
+  { value: THEME.FOREST, label: 'Forest' },
+  { value: THEME.PLUM, label: 'Plum' },
+  { value: THEME.EMBER, label: 'Ember' },
+]);
+const CJK_FONT_OPTIONS = Object.freeze([
+  { value: CJK_FONT.YAHEI, label: 'Microsoft YaHei (wide, Chinese glyph shapes)' },
+  { value: CJK_FONT.MEIRYO, label: 'Meiryo (wide, Japanese glyph shapes)' },
+  { value: CJK_FONT.YU_GOTHIC, label: 'Yu Gothic (narrow, Japanese glyph shapes)' },
+]);
+const CJK_FONT_SAMPLE = '汉字とかな 吉田拓郎 直骨 ABC 123';
 
 export default function SettingsView() {
   const toast = useUiStore((s) => s.toast);
@@ -22,6 +38,15 @@ export default function SettingsView() {
   if (!settings) return <div className="view" />;
   const err = (p) => p.catch((e) => toast('error', e.message));
 
+  function setSetting(key, field, value) {
+    setSettings({ ...settings, [field]: value });
+    err(invoke(CH.SETTINGS_SET, { key, value }));
+  }
+  function setAppearance(key, field, value) {
+    setSetting(key, field, value);
+    applyAppearance({ [field]: value });
+  }
+
   function setOutput(followDefault, deviceId) {
     setSettings({ ...settings, followDefault, deviceId });
     err(invoke(CH.AUDIO_SET_OUTPUT, { followDefault, deviceId }));
@@ -32,6 +57,40 @@ export default function SettingsView() {
       <div className="view-header">
         <h1 className="view-title">Settings</h1>
       </div>
+
+      <section className="settings-section">
+        <h2 className="settings-heading">Appearance</h2>
+        <div className="settings-themes">
+          {THEME_OPTIONS.map((o) => (
+            <ThemeSwatch
+              key={o.value}
+              theme={o.value}
+              label={o.label}
+              selected={settings.theme === o.value}
+              onSelect={() => setAppearance(SETTING.UI_THEME, 'theme', o.value)}
+            />
+          ))}
+        </div>
+        <div className="settings-row">
+          <span className="settings-label">Chinese / Japanese font</span>
+          <select value={settings.cjkFont} onChange={(e) => setAppearance(SETTING.UI_CJK_FONT, 'cjkFont', e.target.value)}>
+            {CJK_FONT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="settings-font-sample">{CJK_FONT_SAMPLE}</p>
+      </section>
+
+      <section className="settings-section">
+        <h2 className="settings-heading">Window</h2>
+        <label className="settings-row">
+          <input type="checkbox" checked={settings.closeToTray} onChange={(e) => setSetting(SETTING.CLOSE_TO_TRAY, 'closeToTray', e.target.checked)} />
+          Closing the window keeps Fortizzimo running in the system tray
+        </label>
+      </section>
 
       <section className="settings-section">
         <h2 className="settings-heading">Audio Output</h2>
@@ -63,10 +122,7 @@ export default function SettingsView() {
           <input
             type="checkbox"
             checked={settings.autoRemap}
-            onChange={(e) => {
-              setSettings({ ...settings, autoRemap: e.target.checked });
-              err(invoke(CH.SETTINGS_SET, { key: SETTING.AUTO_REMAP, value: e.target.checked }));
-            }}
+            onChange={(e) => setSetting(SETTING.AUTO_REMAP, 'autoRemap', e.target.checked)}
           />
           Automatically reconnect libraries when a drive comes back under a different letter
         </label>

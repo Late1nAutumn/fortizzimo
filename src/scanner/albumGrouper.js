@@ -1,5 +1,6 @@
 import {
   DISC_DIR_RE,
+  DISC_SUFFIX_RE,
   ARTIST_ALBUM_DIR_RE,
   TRACK_PREFIX_RE,
   FILENAME_ARTIST_TITLE_RE,
@@ -89,22 +90,51 @@ export function inferFallback(track, dirCtx, albumDirCache) {
   return track;
 }
 
+// "X (Disc 2)" -> { base: "X", disc: 2 }; null when the title has no disc marker.
+export function splitDiscSuffix(title) {
+  if (!title) return null;
+  const m = DISC_SUFFIX_RE.exec(title);
+  if (!m || m.index === 0) return null;
+  const base = title.slice(0, m.index).trim();
+  return base ? { base, disc: Number(m[1]) } : null;
+}
+
 /**
- * Compilation rule (FR-36a). unitTracks: tracks of one directory unit (dir, or sibling disc dirs).
- * Mutates albumArtist of matching tracks.
+ * Album unification inside one directory unit (dir, or sibling disc dirs) (FR-36a/36b).
+ * 1) Titles that differ only by a disc marker ("X (Disc 1)", "X (Disc 2)") are merged into
+ *    "X" when the unit holds at least two different disc numbers; the marker fills disc_no.
+ * 2) Tracks with the same album title are one album: if their effective album artists
+ *    (album_artist, else artist) differ, all of them get "Various Artists".
+ * Mutates album / albumArtist / discNo of the unit's tracks.
  */
 export function applyCompilationRule(unitTracks) {
+  const albums = unitTracks.filter((t) => !t.isSingle);
+
+  const byBase = new Map();
+  for (const t of albums) {
+    const sp = splitDiscSuffix(t.album);
+    if (!sp) continue;
+    const k = normalizeText(sp.base);
+    if (!byBase.has(k)) byBase.set(k, []);
+    byBase.get(k).push({ t, sp });
+  }
+  for (const list of byBase.values()) {
+    if (new Set(list.map((x) => x.sp.disc)).size < 2) continue;
+    for (const { t, sp } of list) {
+      t.album = sp.base;
+      if (!t.discNo) t.discNo = sp.disc;
+    }
+  }
+
   const groups = new Map();
-  for (const t of unitTracks) {
-    if (t.isSingle) continue;
+  for (const t of albums) {
     const k = normalizeText(t.album);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(t);
   }
   for (const list of groups.values()) {
     if (list.length < 2) continue;
-    if (list.some((t) => t.albumArtist)) continue;
-    const artists = new Set(list.map((t) => normalizeText(t.artist)));
+    const artists = new Set(list.map((t) => normalizeText(t.albumArtist || t.artist || '')));
     if (artists.size >= 2) {
       for (const t of list) t.albumArtist = VARIOUS_ARTISTS;
     }

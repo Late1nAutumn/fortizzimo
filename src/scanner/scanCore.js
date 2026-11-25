@@ -4,6 +4,7 @@ import { parseFile } from 'music-metadata';
 import {
   FILE_KIND,
   SCAN_MODE,
+  SCAN_PARSER_VERSION,
   SCAN_PHASE,
   SCAN_STATUS,
   SCAN_ERROR_STAGE,
@@ -21,7 +22,7 @@ import { walk } from './walker.js';
 import { readTags } from './tagReader.js';
 import { detect, decodeWith } from './encodingDetect.js';
 import { buildTracks } from './trackBuilder.js';
-import { coverCandidates } from './coverPicker.js';
+import { coverCandidates, rankLooseImages } from './coverPicker.js';
 import { makeThumbs, hashBuffer, imageSize } from './thumbnailer.js';
 import { createDbWriter, collectOrphanCovers } from './dbWriter.js';
 
@@ -121,6 +122,10 @@ export async function runScan(o) {
       db.prepare('SELECT id, rel_key, size, mtime_ms, kind, parse_status FROM files WHERE library_id = ?').all(lib.id).map((r) => [r.rel_key, r]),
     );
     const forceDirs = new Set(onlyDirs || []);
+    // Tag reading rules changed since this library was last parsed -> re-read every file once.
+    const parserKey = `scan.parserVersion.${lib.id}`;
+    const parserRow = db.prepare('SELECT value_json FROM settings WHERE key = ?').get(parserKey);
+    const parserStale = (parserRow ? Number(JSON.parse(parserRow.value_json)) : 0) < SCAN_PARSER_VERSION;
     const toParse = [];
     const walkedKeys = new Set();
     for (const w of walked) {
@@ -130,7 +135,7 @@ export async function runScan(o) {
       const dirKey = toRelKey(dirOfRel(w.relPath));
       // Files that failed to read last time are retried (transient USB I/O errors).
       const changed = !ex || ex.size !== w.size || ex.mtime_ms !== w.mtimeMs || ex.kind !== w.kind || ex.parse_status === 'error';
-      const forced = (mode === SCAN_MODE.FULL && w.kind !== FILE_KIND.IMAGE) || (forceDirs.has(dirKey) && w.kind === FILE_KIND.CUE);
+      const forced = ((mode === SCAN_MODE.FULL || parserStale) && w.kind !== FILE_KIND.IMAGE) || (forceDirs.has(dirKey) && w.kind === FILE_KIND.CUE);
       if (changed || forced) toParse.push(w);
     }
     const removedIds = [];
@@ -274,6 +279,10 @@ export async function runScan(o) {
       ).run(Date.now(), status, walked.length, parsed, cancelled ? 0 : removedIds.length,
         errors.filter((e) => e.severity === SEVERITY.ERROR).length, runId);
       db.prepare('UPDATE libraries SET last_scan_at=?, last_scan_status=? WHERE id=?').run(Date.now(), status, lib.id);
+      if (!cancelled) {
+        db.prepare('INSERT INTO settings (key, value_json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json')
+          .run(parserKey, JSON.stringify(SCAN_PARSER_VERSION));
+      }
       const old = db
         .prepare('SELECT id FROM scan_runs WHERE library_id = ? ORDER BY id DESC LIMIT -1 OFFSET ?')
         .all(lib.id, SCAN_RUNS_KEPT);
@@ -292,14 +301,22 @@ export async function runScan(o) {
   return summary;
 }
 
-async function coverPhase({ db, dataDir, lib, addError, progress, isCancelled, onLog }) {
+/**
+ * Pick and thumbnail covers for albums with cover_checked = 0 (or only the given albums).
+ * Exported for the main process (Change Cover...), which runs it for single albums.
+ */
+export async function coverPhase({ db, dataDir, lib, addError, progress = () => {}, isCancelled = () => false, onLog = () => {}, albumIds = null }) {
   const albums = db
     .prepare(
-      `SELECT a.id, a.primary_dir_key,
-        (SELECT f.rel_path FROM tracks t JOIN files f ON f.id = t.file_id WHERE t.album_id = a.id ORDER BY t.sort_key LIMIT 1) AS first_rel
-       FROM albums a WHERE a.library_id = ? AND a.cover_checked = 0`,
+      `SELECT a.id, a.title, a.primary_dir_key, a.group_key,
+        (SELECT f.rel_path FROM tracks t JOIN files f ON f.id = t.file_id WHERE t.album_id = a.id ORDER BY t.sort_key LIMIT 1) AS first_rel,
+        o.src_kind AS ov_kind, o.src_rel_path AS ov_rel
+       FROM albums a
+       LEFT JOIN cover_overrides o ON o.library_id = a.library_id AND o.group_key = a.group_key
+       WHERE a.library_id = ? AND a.cover_checked = 0`,
     )
-    .all(lib.id);
+    .all(lib.id)
+    .filter((a) => !albumIds || albumIds.includes(a.id));
   if (!albums.length) {
     removeOrphans(db, dataDir, onLog);
     return;
@@ -320,6 +337,11 @@ async function coverPhase({ db, dataDir, lib, addError, progress, isCancelled, o
   const dirRelOf = new Map(
     db.prepare('SELECT dir_key, rel_path FROM files WHERE library_id = ? GROUP BY dir_key').all(lib.id).map((r) => [r.dir_key, dirOfRel(r.rel_path)]),
   );
+  // Directories holding several albums (e.g. a "misc" folder of singles).
+  const albumsPerDir = new Map(
+    db.prepare('SELECT primary_dir_key, COUNT(*) AS n FROM albums WHERE library_id = ? GROUP BY primary_dir_key').all(lib.id).map((r) => [r.primary_dir_key, r.n]),
+  );
+  const trackRels = db.prepare('SELECT DISTINCT f.rel_path FROM tracks t JOIN files f ON f.id = t.file_id WHERE t.album_id = ?');
   const findCover = db.prepare('SELECT id FROM covers WHERE hash = ?');
   const insCover = db.prepare(
     `INSERT INTO covers (hash, thumb320_rel, thumb512_rel, src_kind, src_library_id, src_rel_path, width, height, created_at)
@@ -328,49 +350,56 @@ async function coverPhase({ db, dataDir, lib, addError, progress, isCancelled, o
   const setCover = db.prepare('UPDATE albums SET cover_id = ?, cover_checked = 1 WHERE id = ?');
   const imgCache = new Map();
 
+  async function readCandidate(c) {
+    if (c.kind === COVER_SRC_KIND.EMBEDDED) {
+      const mm = await parseFile(joinLibPath(lib.root, c.relPath), { skipCovers: false, duration: false });
+      const pics = mm.common.picture || [];
+      const pic = pics.find((p) => /front/i.test(p.type || '')) || pics[0];
+      return pic ? Buffer.from(pic.data) : null;
+    }
+    return fs.readFile(joinLibPath(lib.root, c.relPath));
+  }
+
   let done = 0;
   for (const a of albums) {
     if (isCancelled()) break;
     done++;
     progress(SCAN_PHASE.COVERS, done, albums.length, '');
     const primaryRel = dirRelOf.get(a.primary_dir_key) ?? a.primary_dir_key;
+    const sharedDir = (albumsPerDir.get(a.primary_dir_key) || 0) > 1;
     const cands = coverCandidates(
-      { primaryDirRel: primaryRel, firstTrackRelPath: a.first_rel },
+      {
+        primaryDirRel: primaryRel,
+        firstTrackRelPath: a.first_rel,
+        sharedDir,
+        trackRelPaths: sharedDir ? trackRels.all(a.id).map((r) => r.rel_path) : [],
+        title: a.title,
+        override: a.ov_kind ? { kind: a.ov_kind, relPath: a.ov_rel } : null,
+      },
       (dk) => imgByDir.get(dk) || [],
       (dk) => (childDirs.get(dk) || []).map((c) => dirRelOf.get(c) ?? c),
     );
+    // Loose directory images are ranked as a group (needs their pixel sizes).
+    const fixed = cands.filter((c) => c.kind !== COVER_SRC_KIND.DIR_IMAGE);
+    const loose = cands.filter((c) => c.kind === COVER_SRC_KIND.DIR_IMAGE);
+    let ordered = fixed;
+    let rankedLoose = false;
+
     let coverId = null;
-    // Pre-pick the largest loose image so DIR_IMAGE candidates collapse into one.
-    let bestLoose = null;
-    for (const c of cands) {
-      if (coverId) break;
-      try {
-        let buf = null;
-        let srcRel = c.relPath;
-        if (c.kind === COVER_SRC_KIND.FOLDER) {
-          buf = await fs.readFile(joinLibPath(lib.root, c.relPath));
-        } else if (c.kind === COVER_SRC_KIND.EMBEDDED) {
-          const mm = await parseFile(joinLibPath(lib.root, c.relPath), { skipCovers: false, duration: false });
-          const pics = mm.common.picture || [];
-          const pic = pics.find((p) => /front/i.test(p.type || '')) || pics[0];
-          if (pic) buf = Buffer.from(pic.data);
-        } else if (c.kind === COVER_SRC_KIND.DIR_IMAGE) {
-          if (!bestLoose) {
-            const loose = cands.filter((x) => x.kind === COVER_SRC_KIND.DIR_IMAGE);
-            let bestArea = -1;
-            for (const l of loose) {
-              const sz = await imageSize(joinLibPath(lib.root, l.relPath)).catch(() => null);
-              if (sz && sz.width * sz.height > bestArea) {
-                bestArea = sz.width * sz.height;
-                bestLoose = l;
-              }
-            }
-            if (!bestLoose) break;
-          }
-          if (c !== bestLoose) continue;
-          buf = await fs.readFile(joinLibPath(lib.root, c.relPath));
-          srcRel = c.relPath;
+    for (let i = 0; i < ordered.length || (!rankedLoose && loose.length); i++) {
+      if (i >= ordered.length) {
+        rankedLoose = true;
+        for (const l of loose) {
+          const sz = await imageSize(joinLibPath(lib.root, l.relPath)).catch(() => null);
+          l.width = sz?.width || 0;
+          l.height = sz?.height || 0;
         }
+        ordered = [...ordered, ...rankLooseImages(loose.filter((l) => l.width > 0))];
+        if (i >= ordered.length) break;
+      }
+      const c = ordered[i];
+      try {
+        const buf = await readCandidate(c);
         if (!buf) continue;
         const hash = hashBuffer(buf);
         if (imgCache.has(hash)) {
@@ -382,9 +411,10 @@ async function coverPhase({ db, dataDir, lib, addError, progress, isCancelled, o
           coverId = ex.id;
         } else {
           const t = await makeThumbs(buf, dataDir, hash);
-          coverId = insCover.run(hash, t.thumbs[320], t.thumbs[512], c.kind, lib.id, srcRel, t.width, t.height, Date.now()).lastInsertRowid;
+          coverId = insCover.run(hash, t.thumbs[320], t.thumbs[512], c.kind, lib.id, c.relPath, t.width, t.height, Date.now()).lastInsertRowid;
         }
         imgCache.set(hash, coverId);
+        break;
       } catch (e) {
         addError(c.relPath, SCAN_ERROR_STAGE.COVER, String(e.message || e));
       }

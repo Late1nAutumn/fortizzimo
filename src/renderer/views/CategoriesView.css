@@ -1,0 +1,10 @@
+.categories-view {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.categories-view-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}

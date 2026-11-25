@@ -1,6 +1,5 @@
 import { ALBUM_SORT, SORT_DIR, TRACK_SORT } from '../../../shared/constants/index.js';
 import { TRACK_COLS, toTrackDto } from './trackSql.js';
-import { escapeLike } from '../../../shared/textNormalize.js';
 
 const ALBUM_ORDER = Object.freeze({
   [ALBUM_SORT.TITLE]: 'a.sort_title',
@@ -15,10 +14,11 @@ const TRACK_ORDER = Object.freeze({
   [TRACK_SORT.DURATION]: 't.duration_sec',
 });
 
-const ALBUM_COLS = `a.id, a.library_id, a.title, a.album_artist, a.year, a.genre, a.is_single, a.track_count,
-  a.disc_count, a.total_duration_sec, a.primary_dir_key, c.hash AS cover_hash`;
+export const ALBUM_COLS = `a.id, a.library_id, a.title, a.album_artist, a.year, a.genre, a.is_single, a.track_count,
+  a.disc_count, a.total_duration_sec, a.primary_dir_key, c.hash AS cover_hash,
+  (SELECT ca.category_id FROM category_albums ca WHERE ca.library_id = a.library_id AND ca.group_key = a.group_key) AS category_id`;
 
-function albumDto(r, isOnline) {
+export function albumDto(r, isOnline) {
   return {
     id: r.id,
     libraryId: r.library_id,
@@ -31,6 +31,7 @@ function albumDto(r, isOnline) {
     discCount: r.disc_count,
     totalDurationSec: r.total_duration_sec,
     coverHash: r.cover_hash || null,
+    categoryId: r.category_id ?? null,
     available: isOnline(r.library_id),
   };
 }
@@ -100,33 +101,6 @@ export function createBrowseRepo(db, isOnline) {
           ${libFilter('t', libraryId)}${activeLibs('t')} ORDER BY ${orderSql}`)
         .all()
         .map((r) => toTrackDto(r, isOnline));
-    },
-    // Folder view (FR-48): immediate subdirectories and tracks of one directory.
-    folder(libraryId, dirRel) {
-      const prefix = dirRel ? dirRel.toLowerCase() + '/' : '';
-      const dirKeys = db
-        .prepare(`SELECT DISTINCT dir_key FROM files WHERE library_id = ? AND (? = '' OR dir_key LIKE ? || '%' ESCAPE '\\')`)
-        .all(libraryId, prefix, escapeLike(prefix))
-        .map((r) => r.dir_key);
-      const sampleRel = db.prepare('SELECT rel_path FROM files WHERE library_id = ? AND dir_key = ? LIMIT 1');
-      const children = new Map();
-      for (const dk of dirKeys) {
-        if (!dk.startsWith(prefix) || dk === dirRel.toLowerCase()) continue;
-        const rest = dk.slice(prefix.length);
-        if (!rest) continue;
-        const childKey = rest.split('/')[0];
-        if (children.has(childKey)) continue;
-        const rp = sampleRel.get(libraryId, dk)?.rel_path || '';
-        const segs = rp.split('/');
-        const depth = prefix ? prefix.split('/').length - 1 : 0;
-        children.set(childKey, segs[depth] || childKey);
-      }
-      const tracks = db
-        .prepare(`SELECT ${TRACK_COLS} FROM tracks t JOIN files f ON f.id = t.file_id WHERE t.library_id = ? AND t.dir_key = ? ORDER BY t.sort_key`)
-        .all(libraryId, dirRel.toLowerCase())
-        .map((r) => toTrackDto(r, isOnline));
-      const dirs = [...children.values()].sort((a, b) => a.localeCompare(b));
-      return { dirs, tracks };
     },
     trackRow(trackId) {
       return db

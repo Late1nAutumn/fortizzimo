@@ -1,0 +1,55 @@
+/* Library-area color themes (Settings > Appearance). "slate" is the default in base.css.
+   Each block also scopes to .theme-swatch so the Settings previews show their own colors. */
+.theme-swatch[data-theme='slate'] {
+  --bg: #1f2b47;
+  --bg-elev: #19233b;
+  --accent: #7ab0ff;
+}
+:root[data-theme='ocean'],
+.theme-swatch[data-theme='ocean'] {
+  --bg: #123a45;
+  --bg-elev: #0f3039;
+  --bg-elev-2: #1a4957;
+  --bg-hover: #205562;
+  --bg-active: #286472;
+  --border: #1d4c58;
+  --scrollbar: #2f6b79;
+  --accent: #5cd6e6;
+  --accent-strong: #2fb0c2;
+}
+:root[data-theme='forest'],
+.theme-swatch[data-theme='forest'] {
+  --bg: #1c3b27;
+  --bg-elev: #173121;
+  --bg-elev-2: #254b32;
+  --bg-hover: #2b5639;
+  --bg-active: #346544;
+  --border: #284a30;
+  --scrollbar: #3d6c4b;
+  --accent: #7fe095;
+  --accent-strong: #45b05f;
+}
+:root[data-theme='plum'],
+.theme-swatch[data-theme='plum'] {
+  --bg: #37214b;
+  --bg-elev: #2e1b3f;
+  --bg-elev-2: #452b5d;
+  --bg-hover: #4d3167;
+  --bg-active: #593a76;
+  --border: #462d59;
+  --scrollbar: #644684;
+  --accent: #d2a6ff;
+  --accent-strong: #a06cf0;
+}
+:root[data-theme='ember'],
+.theme-swatch[data-theme='ember'] {
+  --bg: #46271a;
+  --bg-elev: #3b2015;
+  --bg-elev-2: #573322;
+  --bg-hover: #623a28;
+  --bg-active: #714431;
+  --border: #563525;
+  --scrollbar: #7b4d38;
+  --accent: #ffb070;
+  --accent-strong: #e8843a;
+}

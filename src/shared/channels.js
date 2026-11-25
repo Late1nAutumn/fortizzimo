@@ -3,6 +3,7 @@
 export const CH = Object.freeze({
   APP_GET_INFO: 'app:getInfo',
   APP_OPEN_LOGS_DIR: 'app:openLogsDir',
+  WINDOW_SET_TITLEBAR_COLORS: 'window:setTitleBarColors',
   DIALOG_PICK_FOLDER: 'dialog:pickFolder',
 
   LIBRARY_LIST: 'library:list',
@@ -24,7 +25,6 @@ export const CH = Object.freeze({
   BROWSE_ARTISTS: 'browse:artists',
   BROWSE_ARTIST_ALBUMS: 'browse:artistAlbums',
   BROWSE_TRACKS: 'browse:tracks',
-  BROWSE_FOLDER: 'browse:folder',
   TRACK_DETAILS: 'track:details',
   SEARCH_QUERY: 'search:query',
 
@@ -39,6 +39,16 @@ export const CH = Object.freeze({
   PLAYLIST_ADD: 'playlist:add',
   PLAYLIST_REMOVE_ENTRIES: 'playlist:removeEntries',
   PLAYLIST_REORDER: 'playlist:reorder',
+
+  CATEGORY_TREE: 'category:tree',
+  CATEGORY_CREATE: 'category:create',
+  CATEGORY_RENAME: 'category:rename',
+  CATEGORY_MOVE: 'category:move',
+  CATEGORY_DELETE: 'category:delete',
+  CATEGORY_DELETE_IMPACT: 'category:deleteImpact',
+  CATEGORY_ASSIGN: 'category:assign',
+  CATEGORY_ALBUMS: 'category:albums',
+  CATEGORY_TRACKS: 'category:tracks',
 
   QUEUE_GET: 'queue:get',
   QUEUE_REPLACE: 'queue:replace',
@@ -68,6 +78,10 @@ export const CH = Object.freeze({
   SETTINGS_GET_ALL: 'settings:getAll',
   SETTINGS_SET: 'settings:set',
   COVER_ORIGINAL: 'cover:original',
+  COVER_CANDIDATES: 'cover:candidates',
+  COVER_SET: 'cover:set',
+  COVER_RESET: 'cover:reset',
+  TRACK_SHOW_IN_FOLDER: 'track:showInFolder',
 });
 
 export const EV = Object.freeze({
@@ -79,6 +93,7 @@ export const EV = Object.freeze({
   PLAYER_ERROR: 'player:error',
   QUEUE_CHANGED: 'queue:changed',
   PLAYLIST_CHANGED: 'playlist:changed',
+  CATEGORY_CHANGED: 'category:changed',
   AUDIO_DEVICES_CHANGED: 'audio:devicesChanged',
   AUDIO_VOLUME_RESTORED: 'audio:volumeRestored',
   TOAST: 'toast',

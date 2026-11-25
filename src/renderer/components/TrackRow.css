@@ -8,17 +8,8 @@
   border-top: 2px solid transparent;
   cursor: default;
 }
-.track-row--no {
-  grid-template-columns: 40px 1fr minmax(120px, 0.6fr) 70px 60px;
-}
-.track-row--album {
-  grid-template-columns: 1fr minmax(120px, 0.5fr) minmax(120px, 0.5fr) 70px 60px;
-}
-.track-row--no.track-row--album {
-  grid-template-columns: 40px 1fr minmax(120px, 0.5fr) minmax(120px, 0.5fr) 70px 60px;
-}
 .track-row--odd {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--track-stripe);
 }
 .track-row:hover {
   background: var(--bg-hover);
@@ -47,4 +38,31 @@
 .track-row .tt-time {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.tt-lead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+.track-row .tt-no {
+  font-variant-numeric: tabular-nums;
+}
+.tt-play {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+.tt-play:hover {
+  color: var(--accent);
+}
+.track-row:hover .tt-play {
+  display: flex;
+}
+.track-row:hover .tt-no {
+  visibility: hidden;
 }

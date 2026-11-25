@@ -10,7 +10,12 @@ export const WINDOW_WIDTH = 1280;
 export const WINDOW_HEIGHT = 820;
 export const WINDOW_MIN_WIDTH = 900;
 export const WINDOW_MIN_HEIGHT = 600;
-export const WINDOW_BACKGROUND = '#16171b';
+export const WINDOW_BACKGROUND = '#000000';
+// Height of the custom title bar; must match --titlebar-height in base.css.
+export const TITLEBAR_HEIGHT = 48;
+export const TITLEBAR_SYMBOL_COLOR = '#eef0f4';
+// Windows truncates tray tooltips longer than this.
+export const TRAY_TOOLTIP_MAX = 127;
 export const DEV_APP_DIR_ENV = 'FORTIZZIMO_APP_DIR';
 export const DEV_APP_DIR_DEFAULT = '.devapp';
 
@@ -51,7 +56,29 @@ export const SETTING = Object.freeze({
   PLAYER_SHUFFLE_ORDER: 'player.shuffleOrder',
   UI_ALBUM_SORT: 'ui.albumSort',
   UI_LIBRARY_FILTER: 'ui.libraryFilter',
+  UI_THEME: 'ui.theme',
+  UI_CJK_FONT: 'ui.cjkFont',
+  CLOSE_TO_TRAY: 'window.closeToTray',
 });
+
+// Library-area color themes (renderer/styles/themes.css).
+export const THEME = Object.freeze({
+  SLATE: 'slate',
+  OCEAN: 'ocean',
+  FOREST: 'forest',
+  PLUM: 'plum',
+  EMBER: 'ember',
+});
+export const DEFAULT_THEME = THEME.SLATE;
+
+// Which font renders Han characters shared by Chinese and Japanese (renderer/styles/base.css).
+export const CJK_FONT = Object.freeze({
+  YAHEI: 'yahei',
+  MEIRYO: 'meiryo',
+  YU_GOTHIC: 'yugothic',
+});
+export const DEFAULT_CJK_FONT = CJK_FONT.YAHEI;
+export const DEFAULT_CLOSE_TO_TRAY = true;
 
 export const TOAST_LEVEL = Object.freeze({
   INFO: 'info',
@@ -81,11 +108,11 @@ export const TRACK_SORT = Object.freeze({
 
 export const VIEW = Object.freeze({
   ALBUMS: 'ALBUMS',
+  CATEGORIES: 'CATEGORIES',
   ALBUM_DETAIL: 'ALBUM_DETAIL',
   ARTISTS: 'ARTISTS',
   ARTIST_DETAIL: 'ARTIST_DETAIL',
   TRACKS: 'TRACKS',
-  FOLDERS: 'FOLDERS',
   SEARCH: 'SEARCH',
   PLAYLIST: 'PLAYLIST',
   LIBRARIES: 'LIBRARIES',
@@ -102,13 +129,17 @@ export const MODAL = Object.freeze({
   COVER_VIEWER: 'COVER_VIEWER',
   PLAYLIST_NAME: 'PLAYLIST_NAME',
   ADD_TO_PLAYLIST: 'ADD_TO_PLAYLIST',
+  CHANGE_COVER: 'CHANGE_COVER',
+  MOVE_TO_CATEGORY: 'MOVE_TO_CATEGORY',
+  CATEGORY_NAME: 'CATEGORY_NAME',
 });
 
 export const ALBUM_CARD_WIDTH = 180;
-export const ALBUM_CARD_EXTRA_HEIGHT = 56;
+export const ALBUM_CARD_EXTRA_HEIGHT = 74;
 export const ALBUM_GRID_GAP = 20;
 export const ALBUM_GRID_OVERSCAN = 3;
 export const TRACK_ROW_HEIGHT = 32;
+export const TRACK_SECTION_HEIGHT = 40;
 export const ARTIST_ROW_HEIGHT = 40;
 export const TRACK_LIST_OVERSCAN = 10;
 export const TOAST_DURATION_MS = 4500;

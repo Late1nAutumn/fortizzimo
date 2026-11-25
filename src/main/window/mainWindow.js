@@ -7,9 +7,13 @@ import {
   WINDOW_MIN_WIDTH,
   WINDOW_MIN_HEIGHT,
   WINDOW_BACKGROUND,
+  TITLEBAR_HEIGHT,
+  TITLEBAR_SYMBOL_COLOR,
 } from '../../shared/constants/index.js';
 
-export function createMainWindow({ preloadPath, rendererUrl, rendererFile, onCloseRequested }) {
+// The renderer draws its own title bar; Windows still draws the caption buttons (overlay),
+// recolored to the theme via setTitleBarOverlay.
+export function createMainWindow({ preloadPath, rendererUrl, rendererFile, iconFile, onCloseRequested }) {
   const win = new BrowserWindow({
     width: WINDOW_WIDTH,
     height: WINDOW_HEIGHT,
@@ -17,6 +21,9 @@ export function createMainWindow({ preloadPath, rendererUrl, rendererFile, onClo
     minHeight: WINDOW_MIN_HEIGHT,
     title: APP_NAME,
     backgroundColor: WINDOW_BACKGROUND,
+    icon: iconFile,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: WINDOW_BACKGROUND, symbolColor: TITLEBAR_SYMBOL_COLOR, height: TITLEBAR_HEIGHT },
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -33,11 +40,9 @@ export function createMainWindow({ preloadPath, rendererUrl, rendererFile, onClo
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  let closing = false;
+  // The app decides between hiding to the tray and quitting; quitting destroys the window.
   win.on('close', (e) => {
-    if (closing) return;
     e.preventDefault();
-    closing = true;
     onCloseRequested();
   });
   if (rendererUrl) win.loadURL(rendererUrl);

@@ -17,7 +17,9 @@ export default function TopBar() {
   const toggleQueue = useUiStore((s) => s.toggleQueue);
 
   return (
+    // Custom title bar (draggable); Windows draws the caption buttons over its right end.
     <header className="topbar">
+      <div className="topbar-brand">Fortizzimo</div>
       <button className="icon-btn" onClick={back} disabled={!canBack} title="Back">
         <IconBack />
       </button>

@@ -4,7 +4,8 @@
   flex-direction: column;
   min-height: 0;
   background: var(--bg-elev);
-  border-left: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  overflow: hidden;
 }
 .queue-panel-header {
   display: flex;
@@ -29,4 +30,8 @@
 }
 .queue-panel-inner {
   position: relative;
+}
+.queue-panel-count {
+  font-size: 12px;
+  white-space: nowrap;
 }

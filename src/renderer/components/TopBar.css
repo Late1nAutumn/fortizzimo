@@ -1,11 +1,27 @@
 .topbar {
-  height: var(--topbar-height);
+  grid-area: titlebar;
+  height: var(--titlebar-height);
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--border);
+  padding: 0 calc(var(--titlebar-controls-width) + 8px) 0 0;
+  background: var(--backdrop);
+  -webkit-app-region: drag;
+}
+.topbar button,
+.topbar input,
+.topbar select,
+.topbar .scan-progress {
+  -webkit-app-region: no-drag;
+}
+.topbar-brand {
+  width: var(--sidebar-width);
   flex: none;
+  padding-left: 20px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--accent);
 }
 .topbar-spacer {
   flex: 1;

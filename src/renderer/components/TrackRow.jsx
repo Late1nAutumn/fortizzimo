@@ -3,13 +3,13 @@ import './TrackRow.css';
 import { AVAILABILITY } from '../../shared/constants/index.js';
 import { formatDuration } from '../util/format.js';
 import AvailabilityBadge from './AvailabilityBadge.jsx';
+import IconPlay from '../icons/IconPlay.jsx';
 
-export default function TrackRow({ track: t, index, offset, columns, playing, dropTarget, draggable, ...handlers }) {
+export default function TrackRow({ track: t, index, offset, columns, playing, dropTarget, draggable, onPlay, ...handlers }) {
   return (
     <div
       className={clsx(
         'track-row',
-        columns.no && 'track-row--no',
         columns.album && 'track-row--album',
         index % 2 === 1 && 'track-row--odd',
         playing && 'track-row--playing',
@@ -21,7 +21,12 @@ export default function TrackRow({ track: t, index, offset, columns, playing, dr
       draggable={draggable}
       {...handlers}
     >
-      {columns.no && <span className="tt-no muted">{t.trackNo ?? ''}</span>}
+      <span className="tt-lead">
+        <span className="tt-no muted">{columns.no ? (t.trackNo ?? '') : ''}</span>
+        <button className="tt-play" title="Play" onClick={onPlay} onDoubleClick={(e) => e.stopPropagation()}>
+          <IconPlay size={14} />
+        </button>
+      </span>
       <span className="tt-title ellipsis" title={t.title}>
         <AvailabilityBadge availability={t.availability} />
         <span className="ellipsis">{t.title}</span>

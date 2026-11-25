@@ -1,0 +1,43 @@
+.category-tree {
+  width: var(--tree-width);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 16px 8px;
+  border-right: 1px solid var(--border);
+}
+.category-tree-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 8px 8px;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+.category-tree-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 24px;
+  border-radius: var(--radius);
+}
+.category-tree-body--drop {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.category-tree-empty {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+}
+.category-tree-empty:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}

@@ -1,17 +1,27 @@
 .app {
   display: grid;
   grid-template-columns: var(--sidebar-width) 1fr;
-  grid-template-rows: 1fr var(--playerbar-height);
+  grid-template-rows: var(--titlebar-height) 1fr var(--playerbar-height);
   grid-template-areas:
+    'titlebar titlebar'
     'sidebar main'
     'player player';
+  column-gap: var(--panel-gap);
+  padding: 0 var(--panel-gap);
   height: 100%;
+  background: var(--backdrop);
 }
 .app--queue-open {
   grid-template-columns: var(--sidebar-width) 1fr var(--queue-width);
   grid-template-areas:
+    'titlebar titlebar titlebar'
     'sidebar main queue'
     'player player player';
+}
+/* Title bar and player bar run edge to edge over the side padding. */
+.app > .topbar,
+.app > .player-bar {
+  margin: 0 calc(-1 * var(--panel-gap));
 }
 .app-main {
   grid-area: main;
@@ -19,6 +29,15 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) var(--main-gradient-strength), var(--bg)) 0,
+      var(--bg) var(--main-gradient-height)
+    ),
+    var(--bg);
 }
 .app-view {
   flex: 1;

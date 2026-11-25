@@ -1,0 +1,22 @@
+.move-to-category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 400px;
+  min-width: 320px;
+  overflow-y: auto;
+}
+.move-to-category-new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+.move-to-category-new:hover {
+  background: var(--bg-hover);
+}
+.move-to-category-empty {
+  padding: 8px 10px;
+}

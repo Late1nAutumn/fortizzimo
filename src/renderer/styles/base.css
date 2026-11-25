@@ -1,28 +1,67 @@
 :root {
-  --bg: #16171b;
-  --bg-elev: #1e2026;
-  --bg-elev-2: #262931;
-  --bg-hover: #2c2f38;
-  --bg-active: #343846;
-  --border: #2f323b;
-  --text: #e6e7ea;
-  --text-dim: #9a9ea8;
-  --text-faint: #6b6f79;
-  --accent: #6aa7ff;
-  --accent-strong: #3d86f5;
+  /* Library area (sidebar, title bar, views) follows the selected theme; see themes.css. */
+  --bg: #1f2b47;
+  --bg-elev: #19233b;
+  --bg-elev-2: #29385a;
+  --bg-hover: #304167;
+  --bg-active: #3a4d79;
+  --border: #2c3b5e;
+  --scrollbar: #44578a;
+  --track-stripe: rgba(255, 255, 255, 0.025);
+  --text: #eef0f4;
+  --text-dim: #b6bbc6;
+  --text-faint: #8a909c;
+  --accent: #7ab0ff;
+  --accent-strong: #4a8ff5;
   --accent-text: #0d1a2e;
+  /* Window backdrop behind the rounded panels; also the title bar and player bar. */
+  --backdrop: #000000;
+  /* Now-playing area (player bar, play queue): near-black regardless of theme. */
+  --np-bg: #121212;
+  --np-elev-2: #1b1b20;
+  --np-hover: #222228;
+  --np-active: #2c2c33;
+  --np-border: #1d1d22;
+  --np-scrollbar: #34343c;
   --warn: #e9b44c;
   --danger: #ef6b6b;
   --ok: #5ec58b;
   --radius: 6px;
   --radius-lg: 10px;
+  --panel-radius: 8px;
+  --panel-gap: 8px;
+  /* Accent wash at the top of the main view; fades into --bg. */
+  --main-gradient-height: 280px;
+  --main-gradient-strength: 32%;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --sidebar-width: 220px;
   --queue-width: 320px;
   --playerbar-height: 84px;
   --topbar-height: 52px;
-  --font: 'Segoe UI', 'Yu Gothic UI', 'Microsoft YaHei UI', 'Meiryo', sans-serif;
+  --titlebar-height: 48px;
+  --titlebar-controls-width: 140px;
+  --font-latin: 'Segoe UI';
+  --font: var(--font-latin), 'Microsoft YaHei UI', 'Yu Gothic UI', sans-serif;
   color-scheme: dark;
+}
+
+/* CJK font preference (Settings > Appearance). Latin text always uses Segoe UI. */
+:root[data-cjk-font='yugothic'] {
+  --font: var(--font-latin), 'Yu Gothic UI', 'Microsoft YaHei UI', sans-serif;
+}
+:root[data-cjk-font='meiryo'] {
+  --font: var(--font-latin), 'Meiryo', 'Microsoft YaHei UI', sans-serif;
+}
+
+/* Re-points the shared tokens so components inside render on the near-black palette. */
+.np-zone {
+  --bg: var(--np-bg);
+  --bg-elev: var(--np-bg);
+  --bg-elev-2: var(--np-elev-2);
+  --bg-hover: var(--np-hover);
+  --bg-active: var(--np-active);
+  --border: var(--np-border);
+  --scrollbar: var(--np-scrollbar);
 }
 
 * {
@@ -37,7 +76,7 @@ body,
 }
 
 body {
-  background: var(--bg);
+  background: var(--backdrop);
   color: var(--text);
   font-family: var(--font);
   font-size: 13px;
@@ -75,11 +114,12 @@ select:focus {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3a3e48;
+  background: var(--scrollbar);
   border-radius: 5px;
   border: 2px solid var(--bg);
 }
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
 

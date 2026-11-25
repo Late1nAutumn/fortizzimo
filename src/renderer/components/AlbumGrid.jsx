@@ -10,7 +10,8 @@ import {
 import AlbumCard from './AlbumCard.jsx';
 
 // Row-virtualized album wall (NFR-5). Columns follow the container width.
-export default function AlbumGrid({ albums, header = null }) {
+// selectedIds / onSelect(album, event): optional Ctrl / Shift multi-selection (Categories view).
+export default function AlbumGrid({ albums, header = null, selectedIds = null, onSelect = null }) {
   const scrollRef = useRef(null);
   const innerRef = useRef(null);
   const [width, setWidth] = useState(0);
@@ -54,7 +55,7 @@ export default function AlbumGrid({ albums, header = null }) {
         {v.getVirtualItems().map((row) => (
           <div key={row.key} className="album-grid-row" style={{ transform: `translateY(${row.start - margin}px)` }}>
             {albums.slice(row.index * cols, row.index * cols + cols).map((a) => (
-              <AlbumCard key={a.id} album={a} size={cardW} />
+              <AlbumCard key={a.id} album={a} size={cardW} selectedIds={selectedIds} onSelect={onSelect} />
             ))}
           </div>
         ))}

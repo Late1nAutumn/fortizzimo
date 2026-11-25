@@ -8,6 +8,9 @@ import ModalTrackDetails from './ModalTrackDetails.jsx';
 import ModalCoverViewer from './ModalCoverViewer.jsx';
 import ModalPlaylistName from './ModalPlaylistName.jsx';
 import ModalAddToPlaylist from './ModalAddToPlaylist.jsx';
+import ModalChangeCover from './ModalChangeCover.jsx';
+import ModalMoveToCategory from './ModalMoveToCategory.jsx';
+import ModalCategoryName from './ModalCategoryName.jsx';
 
 const MODALS = Object.freeze({
   [MODAL.CONFIRM]: ModalConfirm,
@@ -18,6 +21,9 @@ const MODALS = Object.freeze({
   [MODAL.COVER_VIEWER]: ModalCoverViewer,
   [MODAL.PLAYLIST_NAME]: ModalPlaylistName,
   [MODAL.ADD_TO_PLAYLIST]: ModalAddToPlaylist,
+  [MODAL.CHANGE_COVER]: ModalChangeCover,
+  [MODAL.MOVE_TO_CATEGORY]: ModalMoveToCategory,
+  [MODAL.CATEGORY_NAME]: ModalCategoryName,
 });
 
 export default function ModalHost() {

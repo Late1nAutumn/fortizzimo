@@ -21,6 +21,19 @@ export const FILE_KIND = Object.freeze({
 export const COVER_NAME_RE = /^(cover|folder|front|albumart.*)\.(jpe?g|png|webp|bmp)$/i;
 export const COVER_NAME_PRIORITY = Object.freeze(['cover', 'folder', 'front', 'albumart']);
 export const COVER_SUBDIR_RE = /^(scans|artwork|covers?|art|booklet)$/i;
+// Loose-image ranking (coverPicker.rankLooseImages).
+export const COVER_FRONT_HINT_RE = /front|jacket|cover|folder|ジャケ|表|封面/i;
+export const COVER_NOT_FRONT_RE = /back|rear|inlay|inside|obi|tray|label|spine|booklet|lyric|裏|帯|(?:^|[^a-z])(?:cd|disc|disk)(?:[^a-z]|$)/i;
+export const COVER_SQUARE_RATIO = 1.15;
+export const COVER_WIDE_RATIO = 1.6;
+export const COVER_SCORE = Object.freeze({
+  FRONT_HINT: 3,
+  NOT_FRONT: -4,
+  SQUARE: 2,
+  WIDE: -3,
+  FIRST_NUMBER: 1,
+  MAIN_DIR: 0.5,
+});
 
 export const CUE_CANDIDATE_ENCODINGS = Object.freeze([
   'shift_jis', 'gb18030', 'big5', 'euc-jp', 'euc-kr', 'windows-1252',

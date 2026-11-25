@@ -48,3 +48,15 @@
   color: var(--text-dim);
   font-size: 12px;
 }
+.album-card-meta {
+  margin-top: 2px;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+.album-card--selected .album-card-cover {
+  box-shadow: 0 0 0 3px var(--accent);
+  border-radius: var(--radius);
+}
+.album-card--selected .album-card-title {
+  color: var(--accent);
+}

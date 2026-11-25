@@ -14,6 +14,14 @@ import {
   QUIT_SCAN_WAIT_MS,
   CUE_PREVIEW_BYTES,
   USER_SELECTABLE_ENCODINGS,
+  THEME,
+  DEFAULT_THEME,
+  CJK_FONT,
+  DEFAULT_CJK_FONT,
+  DEFAULT_CLOSE_TO_TRAY,
+  COVER_SRC_KIND,
+  UNCATEGORIZED,
+  CATEGORY_NAME_MAX,
 } from '../shared/constants/index.js';
 import { CH, EV } from '../shared/channels.js';
 import { toRelKey } from '../shared/pathUtil.js';
@@ -30,6 +38,7 @@ import { createBrowseRepo } from './db/repos/browseRepo.js';
 import { createSearchRepo } from './db/repos/searchRepo.js';
 import { createPlaylistRepo } from './db/repos/playlistRepo.js';
 import { createQueueRepo } from './db/repos/queueRepo.js';
+import { createCategoryRepo } from './db/repos/categoryRepo.js';
 import { resolveRefs } from './db/repos/trackSql.js';
 import { createHelperClient } from './audio/helperClient.js';
 import { createVolumeIdentity } from './library/volumeIdentity.js';
@@ -45,6 +54,8 @@ import { createVolumeMemoryService } from './audio/volumeMemoryService.js';
 import { handleImageProtocol, coverDataUrlFactory } from './protocol/imageProtocol.js';
 import { registerIpc } from './ipc/registerIpc.js';
 import { createMainWindow } from './window/mainWindow.js';
+import { createAppTray } from './window/tray.js';
+import { createCoverService } from './library/coverService.js';
 import { AppError, invalidArg } from './errors.js';
 import { int, str, oneOf, intList } from './ipc/validate.js';
 import { decodeWith } from '../scanner/encodingDetect.js';
@@ -86,6 +97,7 @@ export function startApp(paths) {
   const browseRepo = createBrowseRepo(db, isOnline);
   const searchRepo = createSearchRepo(db, isOnline);
   const playlistRepo = createPlaylistRepo(db, isOnline);
+  const categoryRepo = createCategoryRepo(db, isOnline);
   const queueRepo = createQueueRepo(db);
   const remapService = createRemapService({ libraryRepo, libraryService, volumeIdentity, settings, log });
 
@@ -99,6 +111,7 @@ export function startApp(paths) {
     scannerEntry: path.join(app.getAppPath(), 'out', 'main', 'scanner.js'),
     paths, vendor, libraryRepo, libraryService, scanRepo, log, scanLog,
   });
+  const coverService = createCoverService({ db, dataDir: paths.dataDir, libraryService, scanController, log: scanLog });
 
   const mpv = createMpvClient(vendor.mpvExe, playLog);
   const queue = createQueueService({ queueRepo, settings });
@@ -145,6 +158,18 @@ export function startApp(paths) {
   function pushQueue() {
     send(EV.QUEUE_CHANGED, queueDto());
   }
+  function categoryName(name) {
+    const n = typeof name === 'string' ? name.trim() : '';
+    if (!n) throw invalidArg('Name is required');
+    if (n.length > CATEGORY_NAME_MAX) throw invalidArg(`Name is longer than ${CATEGORY_NAME_MAX} characters`);
+    return n;
+  }
+  // Category id from the renderer: an id, or UNCATEGORIZED / null for "no category".
+  function categoryRef(v) {
+    return v == null || v === UNCATEGORIZED ? null : int(v, 'categoryId', 1);
+  }
+  const optLibrary = (v) => (v == null ? null : int(v, 'libraryId', 1));
+  const categoriesChanged = () => send(EV.CATEGORY_CHANGED, {});
   function requireLibrary(id) {
     const lib = libraryRepo.get(id);
     if (!lib || lib.removed_at) throw invalidArg('Unknown library');
@@ -166,7 +191,11 @@ export function startApp(paths) {
     pushQueue();
     if (r.status === 'failed') toast(TOAST_LEVEL.ERROR, r.message || 'Scan stopped unexpectedly. See logs.');
   });
-  player.on('state', (s) => send(EV.PLAYER_STATE, s));
+  let tray = null;
+  player.on('state', (s) => {
+    send(EV.PLAYER_STATE, s);
+    tray?.update(s);
+  });
   player.on('error', (e) => send(EV.PLAYER_ERROR, e));
   queue.on('changed', ({ itemsChanged }) => {
     if (itemsChanged) pushQueue();
@@ -204,6 +233,12 @@ export function startApp(paths) {
 
   // ---- IPC handlers
   const handlers = {
+    [CH.WINDOW_SET_TITLEBAR_COLORS]: ({ color, symbolColor }) => {
+      const hex = /^#[0-9a-f]{6}$/i;
+      if (!hex.test(str(color, 'color')) || !hex.test(str(symbolColor, 'symbolColor'))) throw invalidArg('colors must be #rrggbb');
+      win?.setTitleBarOverlay({ color, symbolColor });
+      win?.setBackgroundColor(color);
+    },
     [CH.APP_GET_INFO]: () => ({ version: app.getVersion(), appDir: paths.appDir, dataDir: paths.dataDir }),
     [CH.APP_OPEN_LOGS_DIR]: () => shell.openPath(logsDir()),
     [CH.DIALOG_PICK_FOLDER]: async ({ defaultPath }) => {
@@ -284,10 +319,6 @@ export function startApp(paths) {
     [CH.BROWSE_ARTISTS]: (p) => browseRepo.artists(p),
     [CH.BROWSE_ARTIST_ALBUMS]: ({ name, libraryId }) => browseRepo.artistAlbums(name, libraryId),
     [CH.BROWSE_TRACKS]: (p) => browseRepo.tracks(p),
-    [CH.BROWSE_FOLDER]: ({ libraryId, dirRel }) => {
-      requireLibrary(libraryId);
-      return browseRepo.folder(libraryId, dirRel || '');
-    },
     [CH.TRACK_DETAILS]: ({ trackId }) => {
       const t = browseRepo.trackRow(trackId);
       if (!t) throw invalidArg('Unknown track');
@@ -360,6 +391,33 @@ export function startApp(paths) {
       playlistRepo.reorder(int(id, 'id'), intList(entryIds || [], 'entryIds'));
       send(EV.PLAYLIST_CHANGED, { ids: [id] });
     },
+    [CH.CATEGORY_TREE]: ({ libraryId }) => categoryRepo.tree({ libraryId: optLibrary(libraryId) }),
+    [CH.CATEGORY_CREATE]: ({ parentId, name }) => {
+      const id = categoryRepo.create(categoryRef(parentId), categoryName(name));
+      categoriesChanged();
+      return { id };
+    },
+    [CH.CATEGORY_RENAME]: ({ id, name }) => {
+      categoryRepo.rename(int(id, 'id', 1), categoryName(name));
+      categoriesChanged();
+    },
+    [CH.CATEGORY_MOVE]: ({ id, parentId, index }) => {
+      categoryRepo.move(int(id, 'id', 1), categoryRef(parentId), int(index, 'index', 0));
+      categoriesChanged();
+    },
+    [CH.CATEGORY_DELETE_IMPACT]: ({ id }) => categoryRepo.removalImpact(int(id, 'id', 1)),
+    [CH.CATEGORY_DELETE]: ({ id }) => {
+      categoryRepo.remove(int(id, 'id', 1));
+      categoriesChanged();
+    },
+    [CH.CATEGORY_ASSIGN]: ({ albumIds, categoryId }) => {
+      const n = categoryRepo.assign(intList(albumIds || [], 'albumIds'), categoryRef(categoryId));
+      categoriesChanged();
+      send(EV.LIBRARY_DATA_CHANGED, { libraryIds: null, categoriesOnly: true });
+      return { assigned: n };
+    },
+    [CH.CATEGORY_ALBUMS]: ({ categoryId, libraryId }) => categoryRepo.albums(categoryRef(categoryId), { libraryId: optLibrary(libraryId) }),
+    [CH.CATEGORY_TRACKS]: ({ categoryId, libraryId }) => categoryRepo.tracks(categoryRef(categoryId), { libraryId: optLibrary(libraryId) }),
     [CH.QUEUE_GET]: () => queueDto(),
     [CH.QUEUE_REPLACE]: async (p) => {
       queue.replace(rowsFromPayload(p), p.startIndex == null ? 0 : int(p.startIndex, 'startIndex'));
@@ -409,11 +467,40 @@ export function startApp(paths) {
       deviceId: settings.get(SETTING.OUTPUT_DEVICE_ID, null),
       albumSort: settings.get(SETTING.UI_ALBUM_SORT, null),
       libraryFilter: settings.get(SETTING.UI_LIBRARY_FILTER, null),
+      theme: settings.get(SETTING.UI_THEME, DEFAULT_THEME),
+      cjkFont: settings.get(SETTING.UI_CJK_FONT, DEFAULT_CJK_FONT),
+      closeToTray: settings.get(SETTING.CLOSE_TO_TRAY, DEFAULT_CLOSE_TO_TRAY),
     }),
     [CH.SETTINGS_SET]: ({ key, value }) => {
-      const allowed = [SETTING.AUTO_REMAP, SETTING.UI_ALBUM_SORT, SETTING.UI_LIBRARY_FILTER];
-      if (!allowed.includes(key)) throw invalidArg(`Unknown setting: ${key}`);
-      settings.set(key, value);
+      const validators = {
+        [SETTING.AUTO_REMAP]: (v) => !!v,
+        [SETTING.UI_ALBUM_SORT]: (v) => v,
+        [SETTING.UI_LIBRARY_FILTER]: (v) => v,
+        [SETTING.UI_THEME]: (v) => oneOf(v, Object.values(THEME), 'theme'),
+        [SETTING.UI_CJK_FONT]: (v) => oneOf(v, Object.values(CJK_FONT), 'cjkFont'),
+        [SETTING.CLOSE_TO_TRAY]: (v) => !!v,
+      };
+      if (!validators[key]) throw invalidArg(`Unknown setting: ${key}`);
+      settings.set(key, validators[key](value));
+    },
+    [CH.COVER_CANDIDATES]: ({ albumId }) => coverService.candidates(int(albumId, 'albumId')),
+    [CH.COVER_SET]: async ({ albumId, kind, relPath }) => {
+      const r = await coverService.set(int(albumId, 'albumId'), oneOf(kind, [COVER_SRC_KIND.FOLDER, COVER_SRC_KIND.EMBEDDED], 'kind'), str(relPath, 'relPath'));
+      send(EV.LIBRARY_DATA_CHANGED, { libraryIds: null });
+      return r;
+    },
+    [CH.COVER_RESET]: async ({ albumId }) => {
+      const r = await coverService.reset(int(albumId, 'albumId'));
+      send(EV.LIBRARY_DATA_CHANGED, { libraryIds: null });
+      return r;
+    },
+    [CH.TRACK_SHOW_IN_FOLDER]: ({ trackId }) => {
+      const t = browseRepo.trackRow(int(trackId, 'trackId'));
+      if (!t) throw invalidArg('Unknown track');
+      if (!libraryService.isOnline(t.library_id)) throw new AppError(ERR.LIBRARY_OFFLINE, 'Library is offline');
+      const abs = libraryService.resolveTrackPath(t.library_id, t.rel_path);
+      if (!abs || !fs.existsSync(abs)) throw new AppError(ERR.PATH_NOT_FOUND, 'File not found');
+      shell.showItemInFolder(abs);
     },
     [CH.COVER_ORIGINAL]: ({ albumId }) => {
       const c = browseRepo.coverForAlbum(albumId);
@@ -434,6 +521,7 @@ export function startApp(paths) {
       await mpv.quit();
       helper.stop();
       driveMonitor.stop();
+      tray?.destroy();
       db.pragma('wal_checkpoint(TRUNCATE)');
       db.close();
     } catch (e) {
@@ -443,23 +531,43 @@ export function startApp(paths) {
     app.quit();
   }
 
-  app.on('second-instance', () => {
-    if (!win) return;
+  function showWindow() {
+    if (!win || win.isDestroyed()) return;
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();
     win.moveTop();
-  });
+  }
+  // Close button: hide to the tray (setting, default on) or quit.
+  function onCloseRequested() {
+    if (!quitting && tray && settings.get(SETTING.CLOSE_TO_TRAY, DEFAULT_CLOSE_TO_TRAY)) win.hide();
+    else shutdown();
+  }
+
+  app.on('second-instance', showWindow);
   app.on('window-all-closed', () => shutdown());
 
   app.whenReady().then(async () => {
-    handleImageProtocol({ dataDir: paths.dataDir, browseRepo, libraryService });
+    handleImageProtocol({ dataDir: paths.dataDir, browseRepo, libraryService, coverService });
     win = createMainWindow({
       preloadPath: path.join(app.getAppPath(), 'out', 'preload', 'index.cjs'),
       rendererUrl: !app.isPackaged ? process.env.ELECTRON_RENDERER_URL : null,
       rendererFile: path.join(app.getAppPath(), 'out', 'renderer', 'index.html'),
-      onCloseRequested: shutdown,
+      iconFile: vendor.iconFile,
+      onCloseRequested,
     });
+    try {
+      tray = createAppTray({
+        iconFile: vendor.iconFile,
+        isWindowVisible: () => !!win && win.isVisible() && !win.isMinimized(),
+        showWindow,
+        hideWindow: () => win?.hide(),
+        player,
+        onQuit: shutdown,
+      });
+    } catch (e) {
+      log.error(`tray: ${e.message}`);
+    }
 
     // Background start-up; the UI renders from the DB meanwhile (NFR-3).
     helper.start();

@@ -35,7 +35,7 @@ export default function PlayerBar() {
   const err = (p) => p.catch((e) => toast('error', e.message));
 
   return (
-    <footer className="player-bar">
+    <footer className="player-bar np-zone">
       <div className="player-bar-now">
         <PlayerCover albumId={t?.albumId} />
         <div className="player-bar-meta">

@@ -1,0 +1,36 @@
+.cover-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  border: 2px solid transparent;
+  text-align: left;
+  min-width: 0;
+}
+.cover-choice:hover {
+  background: var(--bg-hover);
+}
+.cover-choice--selected {
+  border-color: var(--accent);
+}
+.cover-choice-frame {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elev-2);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.cover-choice-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.cover-choice-name {
+  font-size: 12px;
+}
+.cover-choice-size {
+  font-size: 11px;
+}

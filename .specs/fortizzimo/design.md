@@ -519,6 +519,8 @@ CREATE VIRTUAL TABLE search_fts USING fts5(
 -- kind: 'track'(title+artist+album_artist+album) | 'album'(title+album_artist) | 'artist'(name)
 ```
 
+后续迁移：`002_cover_overrides.js`（FR-41b，见 5.5）、`003_categories.js`（`categories`、`category_albums`，FR-94，见 `categories.md`）。两者都以 `(library_id, group_key)` 引用专辑，不建到 `albums` 的外键。
+
 ### 4.2 稳定引用（播放列表 / 队列）
 
 - **稳定键** `TrackRef = (library_id, rel_key, sub_index)`：
@@ -749,9 +751,9 @@ groupKey = norm(album_artist || artist || 'Unknown Artist') + '\u0001' + norm(al
 **合辑规则** `applyCompilationRule(unitTracks)`（FR-36a）：在计算 groupKey 之前，对每个“目录单元”执行一次。
 - 目录单元：通常是单个目录；若干兄弟目录都命中 `DISC_DIR_RE` 时，合并为一个单元。这样 CD1 和 CD2 的判定结果一致，不会出现一张碟判成合辑、另一张没有的情况。
 - 处理：
-  1. 排除单曲（`is_single=1`），把单元内其余曲目按 `norm(album)` 分组。
-  2. 对每组检查：曲目数 ≥ 2，组内所有曲目的 album_artist 都为空（标签和 CUE 专辑级 PERFORMER 都没有），且 `norm(artist)` 的不同取值 ≥ 2。
-  3. 满足 → 把组内曲目的 album_artist 设为 `VARIOUS_ARTISTS = 'Various Artists'`。
+  1. 排除单曲（`is_single=1`）。
+  2. 碟号后缀合并（FR-36b）：`splitDiscSuffix(album)` 按 `DISC_SUFFIX_RE` 拆出 `{base, disc}`；同一 `norm(base)` 下出现 ≥ 2 个不同碟号时，album 改为 base，disc_no 为空时填入后缀碟号。
+  3. 按 `norm(album)` 分组；组内曲目数 ≥ 2 且有效专辑艺术家（`album_artist || artist`）的 `norm` 取值 ≥ 2 → 全组 album_artist 设为 `VARIOUS_ARTISTS = 'Various Artists'`（FR-36a，已不要求 album_artist 为空）。
 - 只改写内存中参与分组的有效值（写入 `tracks.album_artist`），不修改 `files` 中缓存的原始标签。
 
 **排序**（FR-38）：
@@ -771,8 +773,11 @@ sort_key = pad(disc_no||1, 3) + pad(track_no||9999, 4) + naturalKey(fileName) + 
 优先级：
 1. 文件名（不区分大小写）匹配 `^(cover|folder|front|albumart.*)\.(jpe?g|png|webp|bmp)$` 的图片；有多个时按此正则顺序取第一个。
 2. 专辑第一首曲目的音频文件 `has_embedded_cover`：取 front cover 类型；没有就取第一张。
-3. 同目录或 `scans|artwork|covers?|art|booklet` 子目录（不区分大小写，只看一层）中的唯一图片；多张时取像素面积最大的。像素尺寸由 sharp `metadata()` 只读文件头获得。
+3. 同目录或 `scans|artwork|covers?|art|booklet` 子目录（不区分大小写，只看一层）中的其他图片，按 `rankLooseImages` 打分排序（`COVER_SCORE`：文件名像封面 +3、像背面/碟面/歌词本 −4、近正方形 +2、宽幅 −3、编号最小 +1、在主目录 +0.5；同分取面积大者）。像素尺寸由 sharp `metadata()` 只读文件头获得，只在前两级都没有时才读。
 4. 都没有 → `cover_id = NULL`，渲染端显示 `fzimg://placeholder`。
+
+- 用户覆盖（FR-41b）：表 `cover_overrides(library_id, group_key, src_kind, src_rel_path)`，排在最前；`coverService` 提供候选列表（`cover:candidates`）、设置/恢复（`cover:set` / `cover:reset`），设置后只对该专辑跑一次 `coverPhase`（扫描进行中则延后到扫描的封面阶段）。候选图经 `fzimg://file|embedded/<libId>/<rel>` 预览，协议层只放行候选列表里的路径。
+- 共享目录（FR-41a）：`coverPhase` 统计每个 `primary_dir_key` 下的专辑数，≥ 2 即为共享目录，只取内嵌封面和与音频文件/专辑名同名的图片。
 
 其他：
 - 缩略图（320 和 512 两档）生成后写入 `covers`，并把 `albums.cover_id` 指向它。
@@ -1312,7 +1317,7 @@ Fortizzimo/
 | FR-91~93, AC-17/18 | Helper AudioService, audioOutputService, volumeMemoryService, volume_memory 表, DeviceSelect |
 | FR-68~70, NFR-6, AC-11 | search_fts（trigram），textNormalize，searchRepo，SearchView |
 | FR-71~79 | playlistRepo, 稳定键 LEFT JOIN, PlaylistView, ModalPlaylistName/AddToPlaylist |
-| FR-80~85, NFR-11, NFR-15, AC-12~15 | appPaths, writableCheck, singleInstance, electron-builder dir target, mpv `--no-config`, 不使用系统 Notification；设备 ID 为 FR-84 允许的例外 |
+| FR-80~85, NFR-11, NFR-15, AC-12~15 | appPaths, writableCheck, singleInstance, electron-builder NSIS 按用户安装（`build/installer.nsh` 保留 `data/`）, mpv `--no-config`, 不使用系统 Notification；设备 ID 为 FR-84 允许的例外 |
 | NFR-3 | 首屏只读 DB，外部进程和库状态检查异步进行，播放恢复延迟加载 |
 | NFR-9 | fsGuard，mpv `--*-auto=no`，Scanner 只读 |
 | NFR-10 | WAL + 每目录事务 + 取消后重组 |

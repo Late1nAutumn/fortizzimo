@@ -1,17 +1,16 @@
-.folder-entry {
+.category-pick-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 7px 10px 7px calc(10px + var(--depth) * var(--indent));
   border-radius: var(--radius);
-  background: var(--bg-elev);
   text-align: left;
   min-width: 0;
 }
-.folder-entry:hover {
+.category-pick-row:hover {
   background: var(--bg-hover);
 }
-.folder-entry-icon {
-  color: var(--warn);
+.category-pick-row-icon {
   flex: none;
+  color: var(--accent);
 }

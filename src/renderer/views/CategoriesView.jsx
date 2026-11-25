@@ -38,8 +38,10 @@ export default function CategoriesView() {
 
   const deps = [selectedId, filter, dataVersion, version];
   const payload = { categoryId: known ? selectedId : UNCATEGORIZED, libraryId: filter };
-  const tracks = useFetch(CH.CATEGORY_TRACKS, payload, deps).data || [];
-  const albums = useFetch(CH.CATEGORY_ALBUMS, payload, deps).data || [];
+  const tracksRes = useFetch(CH.CATEGORY_TRACKS, payload, deps);
+  const albumsRes = useFetch(CH.CATEGORY_ALBUMS, payload, deps);
+  const tracks = tracksRes.data || [];
+  const albums = albumsRes.data || [];
 
   useEffect(() => {
     setModeOverride(null);
@@ -101,9 +103,23 @@ export default function CategoriesView() {
       <CategoryTree />
       <div className="categories-view-content">
         {mode === CATEGORY_VIEW_MODE.TRACKS ? (
-          <TrackTable tracks={tracks} columns={{ album: true }} header={header} sectionOf={sectionOf} />
+          <TrackTable
+            tracks={tracks}
+            columns={{ album: true }}
+            header={header}
+            sectionOf={sectionOf}
+            scrollPart={`${selectedId}:${mode}`}
+            scrollReady={tracksRes.current}
+          />
         ) : (
-          <AlbumGrid albums={albums} header={header} selectedIds={selection.ids} onSelect={onSelect} />
+          <AlbumGrid
+            albums={albums}
+            header={header}
+            selectedIds={selection.ids}
+            onSelect={onSelect}
+            scrollPart={`${selectedId}:${mode}`}
+            scrollReady={albumsRes.current}
+          />
         )}
       </div>
     </div>

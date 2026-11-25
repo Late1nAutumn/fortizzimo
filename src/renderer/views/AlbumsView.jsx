@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import './AlbumsView.css';
 import { CH } from '../../shared/channels.js';
-import { ALBUM_SORT, SORT_DIR, SETTING } from '../../shared/constants/index.js';
+import { ALBUM_SORT, SORT_DIR, SETTING, SESSION_STATE } from '../../shared/constants/index.js';
 import { invoke } from '../api/fz.js';
 import { useFetch } from '../hooks/useFetch.js';
+import { useSessionState } from '../hooks/useSessionState.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import AlbumGrid from '../components/AlbumGrid.jsx';
 
@@ -17,7 +17,7 @@ const SORT_OPTIONS = Object.freeze([
 export default function AlbumsView() {
   const version = useLibraryStore((s) => s.dataVersion);
   const filter = useLibraryStore((s) => s.libraryFilter);
-  const [sort, setSort] = useState(ALBUM_SORT.ARTIST);
+  const [sort, setSort] = useSessionState(SESSION_STATE.ALBUM_SORT, ALBUM_SORT.ARTIST);
   const dir = sort === ALBUM_SORT.ADDED ? SORT_DIR.DESC : SORT_DIR.ASC;
   const { data } = useFetch(CH.BROWSE_ALBUMS, { libraryId: filter, sort, dir }, [version, filter, sort]);
   // One-track albums (loose singles, maxi-single leftovers) are left to Tracks / Artists / Search.
@@ -42,5 +42,5 @@ export default function AlbumsView() {
       </select>
     </div>
   );
-  return <AlbumGrid albums={albums} header={header} />;
+  return <AlbumGrid albums={albums} header={header} scrollResetKey={`${filter}:${sort}`} />;
 }

@@ -7,6 +7,7 @@ import { useFetch } from '../hooks/useFetch.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import { useUiStore } from '../stores/uiStore.js';
 import ArtistRow from '../components/ArtistRow.jsx';
+import { useScrollMemory } from '../hooks/useScrollMemory.js';
 
 export default function ArtistsView() {
   const version = useLibraryStore((s) => s.dataVersion);
@@ -21,6 +22,7 @@ export default function ArtistsView() {
     estimateSize: () => ARTIST_ROW_HEIGHT,
     overscan: TRACK_LIST_OVERSCAN,
   });
+  useScrollMemory(scrollRef, { ready: artists.length > 0, resetKey: String(filter) });
   return (
     <div className="artists-view">
       <div className="view-header artists-view-header">

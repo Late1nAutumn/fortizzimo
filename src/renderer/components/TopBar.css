@@ -17,11 +17,19 @@
 .topbar-brand {
   width: var(--sidebar-width);
   flex: none;
-  padding-left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.5px;
   color: var(--accent);
+}
+.topbar-logo {
+  width: var(--topbar-logo-size);
+  height: var(--topbar-logo-size);
+  flex: none;
 }
 .topbar-spacer {
   flex: 1;

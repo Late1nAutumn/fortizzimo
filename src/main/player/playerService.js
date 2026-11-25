@@ -15,6 +15,7 @@ import {
   END_FILE_GRACE_MS,
 } from '../../shared/constants/index.js';
 import { longPathPrefix } from '../../shared/pathUtil.js';
+import { describeQuality } from '../../shared/quality.js';
 import { planRun, locate } from './runPlanner.js';
 
 const OPT_NONE = 'none';
@@ -195,6 +196,9 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
       ref: { libraryId: t.library_id, relKey: t.rel_key, subIndex: t.sub_index },
       title: t.title, artist: t.artist, album: t.album, albumId: t.album_id,
       durationSec: it.durationSec, format: t.ext, isCue: t.sub_index > 0,
+      quality: describeQuality({
+        format: t.ext, codec: t.codec, sampleRate: t.sample_rate, bitDepth: t.bit_depth, channels: t.channels, bitrate: t.bitrate,
+      }),
     };
   }
 

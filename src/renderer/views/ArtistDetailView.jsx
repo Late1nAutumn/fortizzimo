@@ -15,5 +15,5 @@ export default function ArtistDetailView({ params }) {
       <span className="muted">{albums.length} albums</span>
     </div>
   );
-  return <AlbumGrid albums={albums} header={header} />;
+  return <AlbumGrid albums={albums} header={header} scrollResetKey={String(filter)} />;
 }

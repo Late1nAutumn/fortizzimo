@@ -1,8 +1,10 @@
 import { AVAILABILITY } from '../../../shared/constants/index.js';
+import { describeQuality } from '../../../shared/quality.js';
 
 // Common track projection (alias t = tracks, f = files).
 export const TRACK_COLS = `t.id, t.library_id, t.rel_key, t.sub_index, t.title, t.artist, t.album, t.album_artist,
-  t.album_id, t.duration_sec, t.track_no, t.disc_no, t.start_sec, t.end_sec, t.cue_sheet_id, f.ext, f.rel_path`;
+  t.album_id, t.duration_sec, t.track_no, t.disc_no, t.start_sec, t.end_sec, t.cue_sheet_id, f.ext, f.rel_path,
+  f.codec, f.sample_rate, f.bit_depth, f.channels, f.bitrate`;
 
 /**
  * @param {object} r row with TRACK_COLS
@@ -21,6 +23,11 @@ export function toTrackDto(r, isOnline) {
     trackNo: r.track_no,
     discNo: r.disc_no,
     format: r.ext,
+    sampleRate: r.sample_rate,
+    bitDepth: r.bit_depth,
+    quality: describeQuality({
+      format: r.ext, codec: r.codec, sampleRate: r.sample_rate, bitDepth: r.bit_depth, channels: r.channels, bitrate: r.bitrate,
+    }),
     isCue: r.sub_index > 0,
     availability: isOnline(r.library_id) ? AVAILABILITY.AVAILABLE : AVAILABILITY.OFFLINE,
   };

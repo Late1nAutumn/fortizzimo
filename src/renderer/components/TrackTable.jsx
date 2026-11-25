@@ -9,6 +9,7 @@ import { queue } from '../stores/queueStore.js';
 import { trackMenu, openMenu } from '../actions/menus.js';
 import TrackRow from './TrackRow.jsx';
 import TrackSectionRow from './TrackSectionRow.jsx';
+import { useScrollMemory } from '../hooks/useScrollMemory.js';
 
 /**
  * Virtualized track list (NFR-5).
@@ -16,9 +17,14 @@ import TrackSectionRow from './TrackSectionRow.jsx';
  *        onPlay(i) override, reorderable + onReorder(from, to), header (scrolls with list),
  *        sectionOf(track) -> {key, label, sub} | null: inserts a header row whenever key changes
  *        (must be a stable function; not combined with reorderable)
+ *        scrollPart / scrollReady / scrollResetKey: scroll position memory (see useScrollMemory)
  */
-export default function TrackTable({ tracks, columns = {}, menuExtra, onPlay, reorderable = false, onReorder, header = null, className, sectionOf }) {
+export default function TrackTable({
+  tracks, columns = {}, menuExtra, onPlay, reorderable = false, onReorder, header = null, className, sectionOf,
+  scrollPart = 'main', scrollReady = true, scrollResetKey = '',
+}) {
   const scrollRef = useRef(null);
+  useScrollMemory(scrollRef, { part: scrollPart, ready: scrollReady && tracks.length > 0, resetKey: scrollResetKey });
   const toast = useUiStore((s) => s.toast);
   const currentId = usePlayerStore((s) => s.track?.id ?? null);
   const [dragFrom, setDragFrom] = useState(null);
@@ -63,7 +69,7 @@ export default function TrackTable({ tracks, columns = {}, menuExtra, onPlay, re
         <span className="tt-col tt-title">Title</span>
         {columns.artist !== false && <span className="tt-col tt-artist">Artist</span>}
         {columns.album && <span className="tt-col tt-album">Album</span>}
-        <span className="tt-col tt-format">Format</span>
+        <span className="tt-col tt-quality">Quality</span>
         <span className="tt-col tt-time">Time</span>
       </div>
       {/* Inline height/transform are runtime virtualization values. */}

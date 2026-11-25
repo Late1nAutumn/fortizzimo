@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import './TracksView.css';
 import { CH } from '../../shared/channels.js';
-import { TRACK_SORT, SORT_DIR } from '../../shared/constants/index.js';
+import { TRACK_SORT, SORT_DIR, SESSION_STATE } from '../../shared/constants/index.js';
 import { useFetch } from '../hooks/useFetch.js';
+import { useSessionState } from '../hooks/useSessionState.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import TrackTable from '../components/TrackTable.jsx';
 
@@ -16,7 +16,7 @@ const SORT_OPTIONS = Object.freeze([
 export default function TracksView() {
   const version = useLibraryStore((s) => s.dataVersion);
   const filter = useLibraryStore((s) => s.libraryFilter);
-  const [sort, setSort] = useState(TRACK_SORT.ARTIST);
+  const [sort, setSort] = useSessionState(SESSION_STATE.TRACK_SORT, TRACK_SORT.ARTIST);
   const { data } = useFetch(CH.BROWSE_TRACKS, { libraryId: filter, sort, dir: SORT_DIR.ASC }, [version, filter, sort]);
   const tracks = data || [];
   const header = (
@@ -32,5 +32,5 @@ export default function TracksView() {
       </select>
     </div>
   );
-  return <TrackTable tracks={tracks} columns={{ album: true }} header={header} />;
+  return <TrackTable tracks={tracks} columns={{ album: true }} header={header} scrollResetKey={`${filter}:${sort}`} />;
 }

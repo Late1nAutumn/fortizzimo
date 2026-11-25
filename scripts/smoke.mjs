@@ -141,5 +141,44 @@ if (multiDisc) {
   await win.waitForTimeout(1000);
   await shot('10-multi-disc');
 }
+
+// Scroll memory: Albums -> album detail -> Back, and Tracks -> Settings -> Tracks keep their position.
+await win.locator('.searchbox-input').fill('');
+await win.locator('.sidebar-item', { hasText: 'Albums' }).click();
+await win.waitForTimeout(800);
+const gridTop = await win.locator('.album-grid').evaluate((el) => {
+  el.scrollTop = 1500;
+  return el.scrollTop;
+});
+await win.waitForTimeout(400);
+await win.locator('.album-grid').evaluate((el) => {
+  const top = el.getBoundingClientRect().top;
+  [...el.querySelectorAll('.album-card')].find((c) => c.getBoundingClientRect().top > top + 100).click();
+});
+await win.waitForTimeout(800);
+await win.locator('.topbar .icon-btn[title="Back"]').click();
+await win.waitForTimeout(800);
+console.log('albums scroll restored', gridTop, await win.locator('.album-grid').evaluate((el) => el.scrollTop));
+await win.locator('.sidebar-item', { hasText: 'Tracks' }).click();
+await win.waitForTimeout(1000);
+const tableTop = await win.locator('.track-table').evaluate((el) => {
+  el.scrollTop = 2400;
+  return el.scrollTop;
+});
+await win.waitForTimeout(400);
+await win.locator('.sidebar-item', { hasText: 'Settings' }).click();
+await win.waitForTimeout(500);
+await win.locator('.sidebar-item', { hasText: 'Tracks' }).click();
+await win.waitForTimeout(1000);
+console.log('tracks scroll restored', tableTop, await win.locator('.track-table').evaluate((el) => el.scrollTop));
+const q = (await call('browse:tracks', { sort: 'title', dir: 'asc' })).data;
+console.log('quality labels', [...new Set(q.map((t) => `${t.quality.tier} ${t.quality.label}`))].slice(0, 12));
+const hiRes = q.find((t) => t.quality.tier === 'HI_RES');
+if (hiRes) {
+  await call('queue:replace', { refs: [hiRes.ref], startIndex: 0 });
+  await win.waitForTimeout(1500);
+  await call('player:pause');
+}
+await shot('11-tracks-quality');
 await app.close();
 console.log('done');

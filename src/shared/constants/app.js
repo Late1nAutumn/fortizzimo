@@ -147,3 +147,9 @@ export const DOUBLE_CLICK_DELAY_MS = 250;
 export const QUEUE_ITEM_HEIGHT = 52;
 export const TOAST_MAX_VISIBLE = 4;
 export const UNKNOWN_DURATION_TEXT = '--:--';
+
+// Keys for view state kept across navigation for the session (useSessionState).
+export const SESSION_STATE = Object.freeze({
+  ALBUM_SORT: 'albums.sort',
+  TRACK_SORT: 'tracks.sort',
+});

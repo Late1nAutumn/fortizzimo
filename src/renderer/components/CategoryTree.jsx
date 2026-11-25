@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import './CategoryTree.css';
 import { CATEGORY_TREE_WIDTH, DND_MIME } from '../../shared/constants/index.js';
@@ -8,6 +8,7 @@ import { handleDrop, newCategory } from '../actions/categoryActions.js';
 import CategoryNode from './CategoryNode.jsx';
 import CategoryUncategorized from './CategoryUncategorized.jsx';
 import IconPlus from '../icons/IconPlus.jsx';
+import { useScrollMemory } from '../hooks/useScrollMemory.js';
 
 // Left pane of the Categories view. Dropping a category on the empty area moves it to
 // the end of the top level.
@@ -16,6 +17,8 @@ export default function CategoryTree() {
   const kids = useMemo(() => childrenMap(tree.nodes), [tree.nodes]);
   const roots = kids.get(null) || [];
   const [hot, setHot] = useState(false);
+  const bodyRef = useRef(null);
+  useScrollMemory(bodyRef, { part: 'tree', ready: tree.nodes.length > 0 });
 
   return (
     <aside className="category-tree" style={{ '--tree-width': `${CATEGORY_TREE_WIDTH}px` }}>
@@ -27,6 +30,7 @@ export default function CategoryTree() {
       </div>
       <CategoryUncategorized count={tree.uncategorized} />
       <div
+        ref={bodyRef}
         className={clsx('category-tree-body', hot && 'category-tree-body--drop')}
         onDragOver={(e) => {
           if (!Array.from(e.dataTransfer.types).includes(DND_MIME.CATEGORY)) return;

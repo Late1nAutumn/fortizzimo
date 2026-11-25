@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import './TrackRow.css';
-import { AVAILABILITY } from '../../shared/constants/index.js';
+import { AVAILABILITY, QUALITY_TIER } from '../../shared/constants/index.js';
 import { formatDuration } from '../util/format.js';
 import AvailabilityBadge from './AvailabilityBadge.jsx';
 import IconPlay from '../icons/IconPlay.jsx';
@@ -33,7 +33,12 @@ export default function TrackRow({ track: t, index, offset, columns, playing, dr
       </span>
       {columns.artist !== false && <span className="tt-artist ellipsis muted" title={t.artist || ''}>{t.artist}</span>}
       {columns.album && <span className="tt-album ellipsis muted" title={t.album || ''}>{t.album}</span>}
-      <span className="tt-format muted">{t.isCue ? `${t.format || ''} (CUE)` : t.format}</span>
+      <span
+        className={clsx('tt-quality ellipsis muted', t.quality?.tier === QUALITY_TIER.HI_RES && 'tt-quality--hires')}
+        title={t.quality ? `${t.quality.detail}${t.isCue ? ' · CUE' : ''}` : ''}>
+        {t.quality?.label || t.format}
+        {t.isCue && <span className="tt-cue">CUE</span>}
+      </span>
       <span className="tt-time muted">{formatDuration(t.durationSec)}</span>
     </div>
   );

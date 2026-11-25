@@ -36,6 +36,8 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 - 专辑归类以“目录单元”为界：同单元同名=一张专辑（艺人不一致记 Various Artists），跨目录仍按 专辑艺人+专辑名。
 - 一首曲目的专辑：Albums 视图和 Uncategorized 都不显示。
 - 主进程与渲染进程共用的纯函数放 `src/shared/`（如 `categoryTree.js`）。
+- 视图切换会卸载组件：要跨导航保留的状态用 `hooks/useSessionState`（会话内），滚动位置用 `hooks/useScrollMemory`（ViewHost 提供作用域，数据就绪后才恢复）。
+- 音质分级/文案只在 `src/shared/quality.js`；曲目 DTO 统一经 `trackSql.js` 的 `TRACK_COLS`/`toTrackDto`，播放器的当前曲目另在 `playerService.currentTrackDto` 拼。
 
 ## 用户偏好
 - 代码/UI 文案英文；ai-docs 与对话中文。

@@ -1,6 +1,7 @@
 import './AlbumDetailView.css';
 import { CH } from '../../shared/channels.js';
 import { MODAL, VIEW } from '../../shared/constants/index.js';
+import { summarizeQuality } from '../../shared/quality.js';
 import { useFetch } from '../hooks/useFetch.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import { useUiStore } from '../stores/uiStore.js';
@@ -39,7 +40,14 @@ export default function AlbumDetailView({ params }) {
           {album.albumArtist}
         </button>
         <div className="album-detail-meta muted">
-          {[album.year, album.genre, `${album.trackCount} ${album.trackCount === 1 ? 'track' : 'tracks'}`, multiDisc ? `${album.discCount} discs` : null, formatDuration(album.totalDurationSec)]
+          {[
+            album.year,
+            album.genre,
+            `${album.trackCount} ${album.trackCount === 1 ? 'track' : 'tracks'}`,
+            multiDisc ? `${album.discCount} discs` : null,
+            formatDuration(album.totalDurationSec),
+            summarizeQuality(tracks),
+          ]
             .filter(Boolean)
             .join(' · ')}
           {!album.available && <span className="album-detail-offline"> - Library offline</span>}

@@ -8,10 +8,15 @@ import {
   ALBUM_GRID_OVERSCAN,
 } from '../../shared/constants/index.js';
 import AlbumCard from './AlbumCard.jsx';
+import { useScrollMemory } from '../hooks/useScrollMemory.js';
 
 // Row-virtualized album wall (NFR-5). Columns follow the container width.
 // selectedIds / onSelect(album, event): optional Ctrl / Shift multi-selection (Categories view).
-export default function AlbumGrid({ albums, header = null, selectedIds = null, onSelect = null }) {
+// scrollPart / scrollReady / scrollResetKey: scroll position memory (see useScrollMemory).
+export default function AlbumGrid({
+  albums, header = null, selectedIds = null, onSelect = null,
+  scrollPart = 'main', scrollReady = true, scrollResetKey = '',
+}) {
   const scrollRef = useRef(null);
   const innerRef = useRef(null);
   const [width, setWidth] = useState(0);
@@ -42,6 +47,8 @@ export default function AlbumGrid({ albums, header = null, selectedIds = null, o
     scrollMargin: margin,
   });
   useEffect(() => v.measure(), [rowH, v]);
+  // Row height depends on the measured width, so restore only after the first measurement.
+  useScrollMemory(scrollRef, { part: scrollPart, ready: scrollReady && width > 0 && albums.length > 0, resetKey: scrollResetKey });
 
   return (
     <div className="album-grid" ref={scrollRef} style={{ '--grid-gap': `${ALBUM_GRID_GAP}px` }}>

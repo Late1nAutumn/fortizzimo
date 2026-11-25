@@ -1,5 +1,6 @@
 import { VIEW } from '../../shared/constants/index.js';
 import { useUiStore } from '../stores/uiStore.js';
+import { ScrollScopeContext } from '../hooks/useScrollMemory.js';
 import AlbumsView from '../views/AlbumsView.jsx';
 import CategoriesView from '../views/CategoriesView.jsx';
 import AlbumDetailView from '../views/AlbumDetailView.jsx';
@@ -29,5 +30,10 @@ const VIEWS = Object.freeze({
 export default function ViewHost() {
   const cur = useUiStore((s) => s.stack[s.stack.length - 1]);
   const View = VIEWS[cur.view] || AlbumsView;
-  return <View key={`${cur.view}:${JSON.stringify(cur.params)}`} params={cur.params} />;
+  const scope = `${cur.view}:${JSON.stringify(cur.params)}`;
+  return (
+    <ScrollScopeContext.Provider value={scope}>
+      <View key={scope} params={cur.params} />
+    </ScrollScopeContext.Provider>
+  );
 }

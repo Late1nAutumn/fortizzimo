@@ -14,6 +14,7 @@ import IconStop from '../icons/IconStop.jsx';
 import IconRepeat from '../icons/IconRepeat.jsx';
 import IconRepeatOne from '../icons/IconRepeatOne.jsx';
 import IconShuffle from '../icons/IconShuffle.jsx';
+import QualityBadge from './QualityBadge.jsx';
 
 const NEXT_REPEAT = Object.freeze({
   [REPEAT_MODE.OFF]: REPEAT_MODE.ALL,
@@ -46,8 +47,11 @@ export default function PlayerBar() {
           >
             {t?.title || 'Nothing playing'}
           </button>
-          <div className="player-bar-sub ellipsis" title={t ? `${t.artist || ''} - ${t.album || ''}` : ''}>
-            {t ? [t.artist, t.album].filter(Boolean).join(' - ') : ''}
+          <div className="player-bar-sub-row">
+            <QualityBadge quality={t?.quality} />
+            <div className="player-bar-sub ellipsis" title={t ? `${t.artist || ''} - ${t.album || ''}` : ''}>
+              {t ? [t.artist, t.album].filter(Boolean).join(' - ') : ''}
+            </div>
           </div>
         </div>
       </div>

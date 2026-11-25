@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './SettingsView.css';
 import { CH, EV } from '../../shared/channels.js';
 import { SETTING, THEME, CJK_FONT } from '../../shared/constants/index.js';
@@ -7,6 +7,7 @@ import { useUiStore } from '../stores/uiStore.js';
 import DeviceSelect from '../components/DeviceSelect.jsx';
 import ThemeSwatch from '../components/ThemeSwatch.jsx';
 import { applyAppearance } from '../util/appearance.js';
+import { useScrollMemory } from '../hooks/useScrollMemory.js';
 
 const THEME_OPTIONS = Object.freeze([
   { value: THEME.SLATE, label: 'Slate' },
@@ -27,6 +28,8 @@ export default function SettingsView() {
   const [settings, setSettings] = useState(null);
   const [devices, setDevices] = useState([]);
   const [info, setInfo] = useState(null);
+  const scrollRef = useRef(null);
+  useScrollMemory(scrollRef, { ready: !!settings });
 
   useEffect(() => {
     invoke(CH.SETTINGS_GET_ALL).then(setSettings);
@@ -35,7 +38,7 @@ export default function SettingsView() {
     return on(EV.AUDIO_DEVICES_CHANGED, setDevices);
   }, []);
 
-  if (!settings) return <div className="view" />;
+  if (!settings) return <div className="view" ref={scrollRef} />;
   const err = (p) => p.catch((e) => toast('error', e.message));
 
   function setSetting(key, field, value) {
@@ -53,7 +56,7 @@ export default function SettingsView() {
   }
 
   return (
-    <div className="view settings-view">
+    <div className="view settings-view" ref={scrollRef}>
       <div className="view-header">
         <h1 className="view-title">Settings</h1>
       </div>

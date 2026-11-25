@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import './LibrariesView.css';
 import { CH } from '../../shared/channels.js';
 import { MODAL, SCAN_MODE, VIEW } from '../../shared/constants/index.js';
@@ -8,6 +9,7 @@ import { useUiStore } from '../stores/uiStore.js';
 import LibraryCard from '../components/LibraryCard.jsx';
 import IconPlus from '../icons/IconPlus.jsx';
 import IconRefresh from '../icons/IconRefresh.jsx';
+import { useScrollMemory } from '../hooks/useScrollMemory.js';
 
 export default function LibrariesView() {
   const libraries = useLibraryStore((s) => s.libraries);
@@ -16,6 +18,8 @@ export default function LibrariesView() {
   const navigate = useUiStore((s) => s.navigate);
   const toast = useUiStore((s) => s.toast);
   const err = (p) => p.catch((e) => toast('error', e.message));
+  const scrollRef = useRef(null);
+  useScrollMemory(scrollRef, { ready: libraries.length > 0 });
 
   async function addLibrary() {
     const folder = await invoke(CH.DIALOG_PICK_FOLDER, {});
@@ -26,7 +30,7 @@ export default function LibrariesView() {
   }
 
   return (
-    <div className="view">
+    <div className="view" ref={scrollRef}>
       <div className="view-header">
         <h1 className="view-title">Libraries</h1>
         <button className="btn" disabled={running || !libraries.length} onClick={() => err(scan.start(null, SCAN_MODE.INCREMENTAL))}>

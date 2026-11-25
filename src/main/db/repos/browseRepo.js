@@ -39,7 +39,8 @@ export function albumDto(r, isOnline) {
 export function createBrowseRepo(db, isOnline) {
   // Hot statement (player state is resolved several times per second).
   const trackByRefStmt = db.prepare(
-    `SELECT t.*, f.rel_path, f.ext, f.duration_sec AS file_duration FROM tracks t JOIN files f ON f.id = t.file_id
+    `SELECT t.*, f.rel_path, f.ext, f.codec, f.sample_rate, f.bit_depth, f.channels, f.bitrate, f.duration_sec AS file_duration
+     FROM tracks t JOIN files f ON f.id = t.file_id
      WHERE t.library_id = ? AND t.rel_key = ? AND t.sub_index = ?`,
   );
   const libFilter = (alias, libraryId) => (libraryId ? ` AND ${alias}.library_id = ${Number(libraryId)}` : '');

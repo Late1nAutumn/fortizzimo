@@ -42,3 +42,20 @@ export const CJK_ENCODINGS = Object.freeze(['shift_jis', 'gb18030', 'big5', 'euc
 export const USER_SELECTABLE_ENCODINGS = Object.freeze([
   'utf8', 'utf16le', 'shift_jis', 'gb18030', 'big5', 'euc-jp', 'euc-kr', 'windows-1252',
 ]);
+
+// Audio quality tiers (track table, player bar, album header).
+export const QUALITY_TIER = Object.freeze({
+  HI_RES: 'HI_RES',
+  LOSSLESS: 'LOSSLESS',
+  LOSSY: 'LOSSY',
+});
+export const QUALITY_TIER_LABEL = Object.freeze({
+  [QUALITY_TIER.HI_RES]: 'Hi-Res',
+  [QUALITY_TIER.LOSSLESS]: 'Lossless',
+  [QUALITY_TIER.LOSSY]: 'Lossy',
+});
+// Lossless above CD quality: more than 16 bit or more than 48 kHz.
+export const HI_RES_MIN_BIT_DEPTH = 17;
+export const HI_RES_MIN_SAMPLE_RATE = 48001;
+// Codec names as reported by the tag reader (music-metadata), matched case-insensitively.
+export const LOSSLESS_CODEC_PATTERN = /flac|pcm|alac|monkey|^ape$|wavpack|^wv$|tta|dsd|aiff/i;

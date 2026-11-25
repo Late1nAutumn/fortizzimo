@@ -30,10 +30,21 @@
   align-items: center;
   gap: 5px;
 }
-.track-row .tt-format {
+.track-row .tt-quality {
   font-size: 11px;
-  text-transform: uppercase;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.track-row .tt-quality--hires {
+  color: var(--accent);
+}
+.tt-cue {
+  margin-left: 5px;
+  padding: 0 3px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 9px;
+  opacity: 0.8;
 }
 .track-row .tt-time {
   text-align: right;

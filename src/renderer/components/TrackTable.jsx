@@ -77,7 +77,7 @@ export default function TrackTable({
         {v.getVirtualItems().map((row) => {
           const r = rows ? rows[row.index] : { i: row.index };
           if (r.section) {
-            return <TrackSectionRow key={row.key} label={r.section.label} sub={r.section.sub} offset={row.start - margin} />;
+            return <TrackSectionRow key={row.key} label={r.section.label} sub={r.section.sub} coverHash={r.section.coverHash} offset={row.start - margin} />;
           }
           const i = r.i;
           const t = tracks[i];

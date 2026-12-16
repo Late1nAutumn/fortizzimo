@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import './AlbumDetailView.css';
 import { CH } from '../../shared/channels.js';
 import { MODAL, VIEW } from '../../shared/constants/index.js';
@@ -14,7 +15,15 @@ import IconPlus from '../icons/IconPlus.jsx';
 import IconPlaylist from '../icons/IconPlaylist.jsx';
 
 const DETAIL_COVER_SIZE = 200;
-const discSection = (t) => ({ key: t.discNo || 1, label: `Disc ${t.discNo || 1}` });
+
+// Disc headers of a multi-disc album: "Disc N", DISCSUBTITLE and the disc's own cover (S-DISC-4, §6.2).
+function makeDiscSection(discCovers) {
+  const covers = new Map((discCovers || []).map((d) => [d.discNo, d.coverHash]));
+  return (t) => {
+    const no = t.discNo || 1;
+    return { key: no, label: `Disc ${no}`, sub: t.discSubtitle || null, coverHash: covers.get(no) || null };
+  };
+}
 
 export default function AlbumDetailView({ params }) {
   const version = useLibraryStore((s) => s.dataVersion);
@@ -22,6 +31,8 @@ export default function AlbumDetailView({ params }) {
   const navigate = useUiStore((s) => s.navigate);
   const toast = useUiStore((s) => s.toast);
   const { data, error } = useFetch(CH.BROWSE_ALBUM, { albumId: params.id }, [params.id, version]);
+  const discCovers = data?.album?.discCovers;
+  const discSection = useMemo(() => makeDiscSection(discCovers), [discCovers]);
   if (error) return <div className="view view-empty">This album is no longer in the library.</div>;
   if (!data) return <div className="view" />;
   const { album, tracks } = data;

@@ -1,0 +1,59 @@
+.health-finding {
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  margin-bottom: 6px;
+  user-select: text;
+}
+.health-finding-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.health-finding-path {
+  flex: none;
+  max-width: 60%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  word-break: break-all;
+  cursor: pointer;
+}
+.health-finding-path:hover {
+  text-decoration: underline;
+}
+.health-finding-album {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.health-finding-message {
+  margin-top: 2px;
+}
+.health-finding-items {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.health-finding-cands {
+  margin-top: 4px;
+  font-size: 12px;
+  word-break: break-all;
+}
+.health-finding-fix {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.health-finding-action {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  font-size: 11px;
+  text-transform: uppercase;
+}

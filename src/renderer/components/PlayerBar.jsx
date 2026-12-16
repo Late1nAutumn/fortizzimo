@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import clsx from 'clsx';
 import './PlayerBar.css';
 import { PLAYER_STATUS, REPEAT_MODE, VIEW } from '../../shared/constants/index.js';
@@ -15,6 +16,7 @@ import IconRepeat from '../icons/IconRepeat.jsx';
 import IconRepeatOne from '../icons/IconRepeatOne.jsx';
 import IconShuffle from '../icons/IconShuffle.jsx';
 import QualityBadge from './QualityBadge.jsx';
+import { useThumbnailClip } from '../hooks/useThumbnailClip.js';
 
 const NEXT_REPEAT = Object.freeze({
   [REPEAT_MODE.OFF]: REPEAT_MODE.ALL,
@@ -34,12 +36,14 @@ export default function PlayerBar() {
   const playing = s.status === PLAYER_STATUS.PLAYING;
   const t = s.track;
   const err = (p) => p.catch((e) => toast('error', e.message));
+  const metaRef = useRef(null);
+  useThumbnailClip(metaRef, `${t?.id ?? ''}|${t?.title ?? ''}|${t?.artist ?? ''}|${t?.album ?? ''}`);
 
   return (
     <footer className="player-bar np-zone">
       <div className="player-bar-now">
         <PlayerCover albumId={t?.albumId} />
-        <div className="player-bar-meta">
+        <div className="player-bar-meta" ref={metaRef}>
           <button
             className="player-bar-title ellipsis"
             onClick={() => t?.albumId && navigate(VIEW.ALBUM_DETAIL, { id: t.albumId })}

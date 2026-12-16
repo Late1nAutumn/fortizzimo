@@ -16,7 +16,8 @@
     "test": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run",
     "test:unit": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run test/unit",
     "test:integration": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run test/integration",
-    "scan:cli": "cross-env ELECTRON_RUN_AS_NODE=1 electron scripts/scan-cli.js"
+    "scan:cli": "cross-env ELECTRON_RUN_AS_NODE=1 electron scripts/scan-cli.js",
+    "check:cli": "cross-env ELECTRON_RUN_AS_NODE=1 electron scripts/check-library.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

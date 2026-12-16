@@ -10,11 +10,12 @@ import {
   SCAN_STATUS,
   SCAN_ERROR_STAGE,
   SEVERITY,
+  FILE_PARSE_STATUS,
   SCAN_IO_CONCURRENCY,
   SCAN_PROGRESS_THROTTLE_MS,
   SCAN_RUNS_KEPT,
   COVER_SRC_KIND,
-  COVER_SUBDIR_RE,
+  DISC_DIR_RE,
 } from '../shared/constants/index.js';
 import { dirOfRel, toRelKey, joinLibPath } from '../shared/pathUtil.js';
 import { escapeLike } from '../shared/textNormalize.js';
@@ -23,8 +24,8 @@ import { walk } from './walker.js';
 import { readTags } from './tagReader.js';
 import { detect, decodeWith } from './encodingDetect.js';
 import { buildTracks } from './trackBuilder.js';
-import { coverCandidates, rankLooseImages } from './coverPicker.js';
-import { makeThumbs, hashBuffer, imageSize } from './thumbnailer.js';
+import { coverCandidates, discCoverCandidates, unitRootOf } from './coverPicker.js';
+import { makeThumbs, hashBuffer } from './thumbnailer.js';
 import { createDbWriter, collectOrphanCovers } from './dbWriter.js';
 
 async function mapLimit(items, limit, fn) {
@@ -52,6 +53,7 @@ function emptyFileRow(libraryId, w, now) {
     t_title: null, t_artist: null, t_album: null, t_album_artist: null, t_track_no: null, t_track_total: null,
     t_disc_no: null, t_disc_total: null, t_year: null, t_genre: null, t_compilation: null,
     duration_sec: null, codec: null, container: null, sample_rate: null, bit_depth: null, channels: null, bitrate: null,
+    t_disc_subtitle: null, t_legacy: null,
     has_embedded_cover: null, embedded_cue: null, cue_text: null, cue_enc_detected: null, cue_enc_used: null,
     error_message: null, scanned_at: now,
   };
@@ -172,7 +174,13 @@ export async function runScan(o) {
         try {
           if (w.kind === FILE_KIND.AUDIO) {
             const r = await readTags(abs, w.ext, { mpvConsolePath: o.mpvConsolePath });
-            Object.assign(row, {
+            if (r.hasVideo) {
+              // docs/library-standard.md S-GEN-5: video files are not tracks, whatever the extension.
+              row.parse_status = FILE_PARSE_STATUS.VIDEO;
+              row.codec = r.codec;
+              row.container = r.container;
+              row.duration_sec = r.durationSec;
+            } else Object.assign(row, {
               t_title: r.tags.title, t_artist: r.tags.artist, t_album: r.tags.album, t_album_artist: r.tags.albumArtist,
               t_track_no: r.tags.trackNo, t_track_total: r.tags.trackTotal, t_disc_no: r.tags.discNo,
               t_disc_total: r.tags.discTotal, t_year: r.tags.year, t_genre: r.tags.genre, t_compilation: r.tags.compilation,
@@ -180,6 +188,8 @@ export async function runScan(o) {
               bit_depth: r.bitDepth, channels: r.channels, bitrate: r.bitrate,
               has_embedded_cover: r.hasEmbeddedCover == null ? null : r.hasEmbeddedCover ? 1 : 0,
               embedded_cue: r.embeddedCue,
+              t_disc_subtitle: r.tags.discSubtitle || null,
+              t_legacy: r.legacyText ?? null,
             });
           } else if (w.kind === FILE_KIND.CUE) {
             const buf = await fs.readFile(abs);
@@ -215,7 +225,7 @@ export async function runScan(o) {
     const audioRows = db
       .prepare(
         `SELECT id, rel_path, rel_key, dir_key, duration_sec, embedded_cue, t_title, t_artist, t_album, t_album_artist,
-                t_track_no, t_disc_no, t_year, t_genre
+                t_track_no, t_disc_no, t_disc_subtitle, t_year, t_genre
          FROM files WHERE library_id = ? AND kind = 'audio' AND parse_status = 'ok'`,
       )
       .all(lib.id)
@@ -224,7 +234,7 @@ export async function runScan(o) {
         embeddedCue: r.embedded_cue,
         tags: {
           title: r.t_title, artist: r.t_artist, album: r.t_album, albumArtist: r.t_album_artist,
-          trackNo: r.t_track_no, discNo: r.t_disc_no, year: r.t_year, genre: r.t_genre,
+          trackNo: r.t_track_no, discNo: r.t_disc_no, discSubtitle: r.t_disc_subtitle, year: r.t_year, genre: r.t_genre,
         },
       }));
     const cueRows = db
@@ -244,10 +254,10 @@ export async function runScan(o) {
       const removedSet = new Set(removedIds);
       for (const ex of existing.values()) if (removedSet.has(ex.id)) dirtyDirs.add(dirOfRel(ex.rel_key));
     }
-    // A cover image may live in a parent of a disc folder or in a scans/artwork subfolder.
+    // A change in a disc folder (Disc 1/cover.jpg) affects the album rooted at its parent.
     for (const d of [...dirtyDirs]) {
       const base = d.slice(d.lastIndexOf('/') + 1);
-      if (COVER_SUBDIR_RE.test(base)) dirtyDirs.add(dirOfRel(d));
+      if (DISC_DIR_RE.test(base)) dirtyDirs.add(dirOfRel(d));
     }
     const resetCover = db.prepare(
       `UPDATE albums SET cover_checked = 0 WHERE library_id = ?
@@ -309,8 +319,7 @@ export async function runScan(o) {
 export async function coverPhase({ db, dataDir, lib, addError, progress = () => {}, isCancelled = () => false, onLog = () => {}, albumIds = null }) {
   const albums = db
     .prepare(
-      `SELECT a.id, a.title, a.primary_dir_key, a.group_key,
-        (SELECT f.rel_path FROM tracks t JOIN files f ON f.id = t.file_id WHERE t.album_id = a.id ORDER BY t.sort_key LIMIT 1) AS first_rel,
+      `SELECT a.id, a.title, a.primary_dir_key, a.group_key, a.is_single,
         o.src_kind AS ov_kind, o.src_rel_path AS ov_rel
        FROM albums a
        LEFT JOIN cover_overrides o ON o.library_id = a.library_id AND o.group_key = a.group_key
@@ -328,28 +337,28 @@ export async function coverPhase({ db, dataDir, lib, addError, progress = () => 
     if (!imgByDir.has(im.dir_key)) imgByDir.set(im.dir_key, []);
     imgByDir.get(im.dir_key).push({ relPath: im.rel_path });
   }
-  const childDirs = new Map();
-  for (const d of new Set(db.prepare('SELECT DISTINCT dir_key FROM files WHERE library_id = ?').all(lib.id).map((r) => r.dir_key))) {
-    const parent = dirOfRel(d);
-    if (d === '') continue;
-    if (!childDirs.has(parent)) childDirs.set(parent, []);
-    childDirs.get(parent).push(d);
-  }
+  const imagesInDir = (dk) => imgByDir.get(dk) || [];
   const dirRelOf = new Map(
     db.prepare('SELECT dir_key, rel_path FROM files WHERE library_id = ? GROUP BY dir_key').all(lib.id).map((r) => [r.dir_key, dirOfRel(r.rel_path)]),
   );
-  // Directories holding several albums (e.g. a "misc" folder of singles).
-  const albumsPerDir = new Map(
-    db.prepare('SELECT primary_dir_key, COUNT(*) AS n FROM albums WHERE library_id = ? GROUP BY primary_dir_key').all(lib.id).map((r) => [r.primary_dir_key, r.n]),
+  // Directory units holding several albums / singles (S-COV-6).
+  const perUnit = new Map();
+  for (const r of db.prepare('SELECT primary_dir_key FROM albums WHERE library_id = ?').all(lib.id)) {
+    const u = toRelKey(unitRootOf(dirRelOf.get(r.primary_dir_key) ?? r.primary_dir_key));
+    perUnit.set(u, (perUnit.get(u) || 0) + 1);
+  }
+  const trackRows = db.prepare(
+    'SELECT t.disc_no, f.rel_path FROM tracks t JOIN files f ON f.id = t.file_id WHERE t.album_id = ? ORDER BY t.sort_key',
   );
-  const trackRels = db.prepare('SELECT DISTINCT f.rel_path FROM tracks t JOIN files f ON f.id = t.file_id WHERE t.album_id = ?');
   const findCover = db.prepare('SELECT id FROM covers WHERE hash = ?');
   const insCover = db.prepare(
     `INSERT INTO covers (hash, thumb320_rel, thumb512_rel, src_kind, src_library_id, src_rel_path, width, height, created_at)
      VALUES (?,?,?,?,?,?,?,?,?)`,
   );
   const setCover = db.prepare('UPDATE albums SET cover_id = ?, cover_checked = 1 WHERE id = ?');
-  const imgCache = new Map();
+  const clearDiscs = db.prepare('DELETE FROM disc_covers WHERE album_id = ?');
+  const insDisc = db.prepare('INSERT INTO disc_covers (album_id, disc_no, cover_id) VALUES (?,?,?)');
+  const coverCache = new Map(); // hash -> cover id
 
   async function readCandidate(c) {
     if (c.kind === COVER_SRC_KIND.EMBEDDED) {
@@ -361,66 +370,71 @@ export async function coverPhase({ db, dataDir, lib, addError, progress = () => 
     return fs.readFile(joinLibPath(lib.root, c.relPath));
   }
 
+  // First candidate that yields an image -> {coverId, hash}; null when none does.
+  async function pick(cands) {
+    for (const c of cands) {
+      try {
+        const buf = await readCandidate(c);
+        if (!buf) continue;
+        const hash = hashBuffer(buf);
+        let coverId = coverCache.get(hash) ?? findCover.get(hash)?.id;
+        if (coverId == null) {
+          const t = await makeThumbs(buf, dataDir, hash);
+          coverId = insCover.run(hash, t.thumbs[320], t.thumbs[512], c.kind, lib.id, c.relPath, t.width, t.height, Date.now()).lastInsertRowid;
+        }
+        coverCache.set(hash, coverId);
+        return { coverId, hash };
+      } catch (e) {
+        addError(c.relPath, SCAN_ERROR_STAGE.COVER, String(e.message || e));
+      }
+    }
+    return null;
+  }
+
   let done = 0;
   for (const a of albums) {
     if (isCancelled()) break;
     done++;
     progress(SCAN_PHASE.COVERS, done, albums.length, '');
     const primaryRel = dirRelOf.get(a.primary_dir_key) ?? a.primary_dir_key;
-    const sharedDir = (albumsPerDir.get(a.primary_dir_key) || 0) > 1;
-    const cands = coverCandidates(
-      {
-        primaryDirRel: primaryRel,
-        firstTrackRelPath: a.first_rel,
-        sharedDir,
-        trackRelPaths: sharedDir ? trackRels.all(a.id).map((r) => r.rel_path) : [],
-        title: a.title,
-        override: a.ov_kind ? { kind: a.ov_kind, relPath: a.ov_rel } : null,
-      },
-      (dk) => imgByDir.get(dk) || [],
-      (dk) => (childDirs.get(dk) || []).map((c) => dirRelOf.get(c) ?? c),
+    const root = unitRootOf(primaryRel);
+    const sharedDir = (perUnit.get(toRelKey(root)) || 0) > 1;
+    const rows = trackRows.all(a.id);
+    // Per disc: first track and its folder when that folder is a disc folder of this unit.
+    const discs = new Map();
+    for (const r of rows) {
+      const no = r.disc_no || 1;
+      if (discs.has(no)) continue;
+      const dirRel = dirOfRel(r.rel_path);
+      const isDiscDir = dirRel !== root && unitRootOf(dirRel) === root;
+      discs.set(no, { firstTrackRelPath: r.rel_path, dirRel: isDiscDir ? dirRel : null });
+    }
+    const albumPick = await pick(
+      coverCandidates(
+        {
+          primaryDirRel: primaryRel,
+          disc1DirRel: discs.size > 1 ? discs.get(1)?.dirRel ?? null : null,
+          firstTrackRelPath: rows[0]?.rel_path ?? null,
+          isSingle: !!a.is_single,
+          sharedDir,
+          trackRelPaths: [...new Set(rows.map((r) => r.rel_path))],
+          override: a.ov_kind ? { kind: a.ov_kind, relPath: a.ov_rel } : null,
+        },
+        imagesInDir,
+      ),
     );
-    // Loose directory images are ranked as a group (needs their pixel sizes).
-    const fixed = cands.filter((c) => c.kind !== COVER_SRC_KIND.DIR_IMAGE);
-    const loose = cands.filter((c) => c.kind === COVER_SRC_KIND.DIR_IMAGE);
-    let ordered = fixed;
-    let rankedLoose = false;
-
-    let coverId = null;
-    for (let i = 0; i < ordered.length || (!rankedLoose && loose.length); i++) {
-      if (i >= ordered.length) {
-        rankedLoose = true;
-        for (const l of loose) {
-          const sz = await imageSize(joinLibPath(lib.root, l.relPath)).catch(() => null);
-          l.width = sz?.width || 0;
-          l.height = sz?.height || 0;
-        }
-        ordered = [...ordered, ...rankLooseImages(loose.filter((l) => l.width > 0))];
-        if (i >= ordered.length) break;
-      }
-      const c = ordered[i];
-      try {
-        const buf = await readCandidate(c);
-        if (!buf) continue;
-        const hash = hashBuffer(buf);
-        if (imgCache.has(hash)) {
-          coverId = imgCache.get(hash);
-          break;
-        }
-        const ex = findCover.get(hash);
-        if (ex) {
-          coverId = ex.id;
-        } else {
-          const t = await makeThumbs(buf, dataDir, hash);
-          coverId = insCover.run(hash, t.thumbs[320], t.thumbs[512], c.kind, lib.id, c.relPath, t.width, t.height, Date.now()).lastInsertRowid;
-        }
-        imgCache.set(hash, coverId);
-        break;
-      } catch (e) {
-        addError(c.relPath, SCAN_ERROR_STAGE.COVER, String(e.message || e));
+    const discPicks = [];
+    if (discs.size > 1 && !sharedDir) {
+      for (const [no, d] of discs) {
+        const p = await pick(discCoverCandidates(d, imagesInDir));
+        if (p && p.hash !== albumPick?.hash) discPicks.push([no, p.coverId]);
       }
     }
-    setCover.run(coverId, a.id);
+    db.transaction(() => {
+      clearDiscs.run(a.id);
+      for (const [no, id] of discPicks) insDisc.run(a.id, no, id);
+      setCover.run(albumPick?.coverId ?? null, a.id);
+    })();
   }
   removeOrphans(db, dataDir, onLog);
 }

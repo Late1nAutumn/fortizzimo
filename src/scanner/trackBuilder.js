@@ -105,6 +105,7 @@ function cueTracksFor(sheet, section, audio, cueSheetKey) {
       album: sheet.title || tags.album || null,
       albumArtist: sheet.performer || tags.albumArtist || null,
       discNo: sheet.discNumber || tags.discNo || null,
+      discSubtitle: tags.discSubtitle || null,
       trackNo: t.number,
       year: yearOf(sheet.date) || tags.year || null,
       genre: sheet.genre || tags.genre || null,
@@ -260,6 +261,7 @@ export function buildTracks(audioFiles, cueFiles, { rootName = '' } = {}) {
       album: t.album || null,
       albumArtist: t.albumArtist || null,
       discNo: t.discNo || null,
+      discSubtitle: t.discSubtitle || null,
       trackNo: t.trackNo ?? null,
       year: t.year || null,
       genre: t.genre || null,
@@ -268,12 +270,11 @@ export function buildTracks(audioFiles, cueFiles, { rootName = '' } = {}) {
     });
   }
 
-  // 5) Fallbacks, compilation rule, keys.
-  const albumDirCache = new Map();
+  // 5) Fallbacks (title/artist only), compilation rule, keys.
   for (const t of tracks) {
     // CUE tracks without TITLE must not inherit the image file name (e.g. "CDImage").
     if (!t.title && t.subIndex > 0) t.title = `Track ${String(t.trackNo ?? t.subIndex).padStart(2, '0')}`;
-    inferFallback(t, dirs.get(t.dirKey), albumDirCache);
+    inferFallback(t);
     if (!t.discNo) t.discNo = discFromDirName(dirs.get(t.dirKey)?.name);
     if (!t.title) t.title = `Track ${String(t.trackNo ?? t.subIndex).padStart(2, '0')}`;
   }

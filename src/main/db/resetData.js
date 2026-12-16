@@ -13,6 +13,7 @@ const DATA_TABLES = Object.freeze([
   'queue_items',
   'tracks',
   'cue_sheets',
+  'disc_covers',
   'albums',
   'cue_encoding_overrides',
   'files',

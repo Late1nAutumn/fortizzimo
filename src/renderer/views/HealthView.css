@@ -1,0 +1,15 @@
+.health-library {
+  margin-left: 12px;
+}
+.health-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.health-intro {
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+.health-summary {
+  margin-bottom: 10px;
+}

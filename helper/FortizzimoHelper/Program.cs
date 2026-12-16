@@ -93,6 +93,20 @@ while ((line = stdin.ReadLine()) != null)
                 });
                 break;
             }
+            case "registerWindowMessage":
+            {
+                var msg = WindowMessages.Register(p.GetProperty("name").GetString()!);
+                if (msg == 0) { ch.Error(id, "RegisterWindowMessage failed"); break; }
+                ch.Result(id, w => { w.WriteStartObject(); w.WriteNumber("msg", msg); w.WriteEndObject(); });
+                break;
+            }
+            case "postWindowMessage":
+            {
+                var ok = WindowMessages.Post(long.Parse(p.GetProperty("hwnd").GetString()!), p.GetProperty("msg").GetUInt32());
+                if (!ok) { ch.Error(id, "PostMessage failed"); break; }
+                ch.Result(id, w => { w.WriteStartObject(); w.WriteEndObject(); });
+                break;
+            }
             default:
                 ch.Error(id, "Unknown method: " + method);
                 break;

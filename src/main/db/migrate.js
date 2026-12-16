@@ -1,8 +1,11 @@
 import m001 from './migrations/001_init.js';
 import m002 from './migrations/002_cover_overrides.js';
 import m003 from './migrations/003_categories.js';
+import m004 from './migrations/004_library_standard.js';
+import m005 from './migrations/005_sole_image_cover.js';
+import m006 from './migrations/006_skip_video_files.js';
 
-const MIGRATIONS = [m001, m002, m003];
+const MIGRATIONS = [m001, m002, m003, m004, m005, m006];
 
 export function migrate(db) {
   const current = db.pragma('user_version', { simple: true });

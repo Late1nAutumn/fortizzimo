@@ -51,7 +51,7 @@ export function createBrowseRepo(db, isOnline) {
       const desc = dir === SORT_DIR.DESC ? ' DESC' : '';
       const orderSql = order.split(',').map((p) => p.trim() + desc).join(', ');
       return db
-        .prepare(`SELECT ${ALBUM_COLS} FROM albums a LEFT JOIN covers c ON c.id = a.cover_id WHERE 1=1
+        .prepare(`SELECT ${ALBUM_COLS} FROM albums a LEFT JOIN covers c ON c.id = a.cover_id WHERE a.is_single = 0
           ${libFilter('a', libraryId)}${activeLibs('a')} ORDER BY ${orderSql}`)
         .all()
         .map((r) => albumDto(r, isOnline));
@@ -59,7 +59,11 @@ export function createBrowseRepo(db, isOnline) {
     album(id) {
       const r = db.prepare(`SELECT ${ALBUM_COLS}, c.src_kind, c.src_rel_path FROM albums a LEFT JOIN covers c ON c.id = a.cover_id WHERE a.id = ?`).get(id);
       if (!r) return null;
-      return { ...albumDto(r, isOnline), coverSource: r.src_kind || null };
+      const discCovers = db
+        .prepare('SELECT d.disc_no, c.hash FROM disc_covers d JOIN covers c ON c.id = d.cover_id WHERE d.album_id = ? ORDER BY d.disc_no')
+        .all(id)
+        .map((d) => ({ discNo: d.disc_no, coverHash: d.hash }));
+      return { ...albumDto(r, isOnline), coverSource: r.src_kind || null, discCovers };
     },
     albumTracks(id) {
       return db
@@ -100,6 +104,15 @@ export function createBrowseRepo(db, isOnline) {
       return db
         .prepare(`SELECT ${TRACK_COLS} FROM tracks t JOIN files f ON f.id = t.file_id WHERE 1=1
           ${libFilter('t', libraryId)}${activeLibs('t')} ORDER BY ${orderSql}`)
+        .all()
+        .map((r) => toTrackDto(r, isOnline));
+    },
+    // Singles (S-SGL-1/2): tracks of one-track or album-less groups, shown apart from albums.
+    singles({ libraryId = null } = {}) {
+      return db
+        .prepare(`SELECT ${TRACK_COLS} FROM tracks t JOIN files f ON f.id = t.file_id JOIN albums a ON a.id = t.album_id
+          WHERE a.is_single = 1 ${libFilter('t', libraryId)}${activeLibs('t')}
+          ORDER BY t.artist COLLATE NOCASE, t.title COLLATE NOCASE`)
         .all()
         .map((r) => toTrackDto(r, isOnline));
     },

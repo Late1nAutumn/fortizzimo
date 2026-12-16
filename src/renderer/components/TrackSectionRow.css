@@ -17,3 +17,9 @@
 .track-section-sub {
   font-size: 12px;
 }
+.track-section-cover {
+  width: var(--disc-cover-size);
+  height: var(--disc-cover-size);
+  flex: none;
+  border-radius: 3px;
+}

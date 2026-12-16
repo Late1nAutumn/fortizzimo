@@ -18,6 +18,15 @@ export const TITLEBAR_HEIGHT = 48;
 export const TITLEBAR_SYMBOL_COLOR = '#eef0f4';
 // Windows truncates tray tooltips longer than this.
 export const TRAY_TOOLTIP_MAX = 127;
+// Taskbar thumbnail toolbar (Previous / Play-Pause / Next): icon renditions per display scale.
+export const THUMBAR_ICON_SCALES = Object.freeze([1, 1.5, 2]);
+export const THUMBAR_ICON_DIP = 16;
+export const THUMBAR_ICON_COLOR = '#ffffff';
+// Crop of the 24x24 icon canvas so the glyph fills the fixed system icon cell.
+export const THUMBAR_ICON_VIEWBOX = '4 4 16 16';
+// Padding (px) around the now-playing text the taskbar preview is clipped to.
+export const THUMBNAIL_CLIP_PAD = 8;
+
 export const DEV_APP_DIR_ENV = 'FORTIZZIMO_APP_DIR';
 export const DEV_APP_DIR_DEFAULT = '.devapp';
 
@@ -120,6 +129,8 @@ export const VIEW = Object.freeze({
   LIBRARIES: 'LIBRARIES',
   SETTINGS: 'SETTINGS',
   SCAN_ERRORS: 'SCAN_ERRORS',
+  HEALTH: 'HEALTH',
+  SINGLES: 'SINGLES',
 });
 
 export const MODAL = Object.freeze({
@@ -143,6 +154,7 @@ export const ALBUM_GRID_GAP = 20;
 export const ALBUM_GRID_OVERSCAN = 3;
 export const TRACK_ROW_HEIGHT = 32;
 export const TRACK_SECTION_HEIGHT = 40;
+export const DISC_COVER_SIZE = 30;
 export const ARTIST_ROW_HEIGHT = 40;
 export const TRACK_LIST_OVERSCAN = 10;
 export const TOAST_DURATION_MS = 4500;
@@ -155,4 +167,6 @@ export const UNKNOWN_DURATION_TEXT = '--:--';
 export const SESSION_STATE = Object.freeze({
   ALBUM_SORT: 'albums.sort',
   TRACK_SORT: 'tracks.sort',
+  HEALTH_LIBRARY: 'health.library',
+  HEALTH_OPEN: 'health.open',
 });

@@ -5,6 +5,7 @@ export const CH = Object.freeze({
   APP_OPEN_LOGS_DIR: 'app:openLogsDir',
   APP_RESET_ALL: 'app:resetAll',
   WINDOW_SET_TITLEBAR_COLORS: 'window:setTitleBarColors',
+  WINDOW_SET_THUMBNAIL_CLIP: 'window:setThumbnailClip',
   DIALOG_PICK_FOLDER: 'dialog:pickFolder',
 
   LIBRARY_LIST: 'library:list',
@@ -19,6 +20,9 @@ export const CH = Object.freeze({
   SCAN_START: 'scan:start',
   SCAN_CANCEL: 'scan:cancel',
   SCAN_GET_ERRORS: 'scan:getErrors',
+  HEALTH_CHECK: 'health:check',
+  HEALTH_EXPORT: 'health:export',
+  HEALTH_REVEAL: 'health:reveal',
   SCAN_GET_STATE: 'scan:getState',
 
   BROWSE_ALBUMS: 'browse:albums',
@@ -26,6 +30,7 @@ export const CH = Object.freeze({
   BROWSE_ARTISTS: 'browse:artists',
   BROWSE_ARTIST_ALBUMS: 'browse:artistAlbums',
   BROWSE_TRACKS: 'browse:tracks',
+  BROWSE_SINGLES: 'browse:singles',
   TRACK_DETAILS: 'track:details',
   SEARCH_QUERY: 'search:query',
 

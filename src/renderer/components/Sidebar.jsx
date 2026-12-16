@@ -11,12 +11,15 @@ import IconLibrary from '../icons/IconLibrary.jsx';
 import IconSettings from '../icons/IconSettings.jsx';
 import IconPlaylist from '../icons/IconPlaylist.jsx';
 import IconPlus from '../icons/IconPlus.jsx';
+import IconHealth from '../icons/IconHealth.jsx';
+import IconMusic from '../icons/IconMusic.jsx';
 
 const NAV = [
   { view: VIEW.CATEGORIES, label: 'Categories', Icon: IconCategory },
   { view: VIEW.ALBUMS, label: 'Albums', Icon: IconAlbum },
   { view: VIEW.ARTISTS, label: 'Artists', Icon: IconArtist },
   { view: VIEW.TRACKS, label: 'Tracks', Icon: IconTrack },
+  { view: VIEW.SINGLES, label: 'Singles', Icon: IconMusic },
 ];
 
 export default function Sidebar() {
@@ -51,6 +54,7 @@ export default function Sidebar() {
         ))}
       </div>
       <div className="sidebar-section sidebar-bottom">
+        <SidebarItem label="Health" Icon={IconHealth} active={cur.view === VIEW.HEALTH} onClick={() => goRoot(VIEW.HEALTH)} />
         <SidebarItem label="Libraries" Icon={IconLibrary} active={cur.view === VIEW.LIBRARIES || cur.view === VIEW.SCAN_ERRORS} onClick={() => goRoot(VIEW.LIBRARIES)} />
         <SidebarItem label="Settings" Icon={IconSettings} active={cur.view === VIEW.SETTINGS} onClick={() => goRoot(VIEW.SETTINGS)} />
       </div>

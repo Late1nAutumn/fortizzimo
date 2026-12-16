@@ -9,11 +9,12 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 ## 规范文档（改需求/架构前先读）
 - `.specs/fortizzimo/requirements.md`（FR/NFR/AC 编号）
 - `.specs/fortizzimo/design.md`（模块、Schema、IPC、流程）
+- `docs/library-standard.md`（音乐库标准：专辑/碟/封面/编码/单曲/CUE 规则 S-*、警告码 W-*；扫描器、检查工具、整理 agent 共用。改扫描/封面/归类逻辑前必读）
 
 ## 状态
-- 完成：V1 全部模块；V1.1 外观（圆角面板/主题/自绘标题栏/托盘）、同目录同名专辑合并、乱码修复、封面排序与手动换封面、手动分类（FR-94）；48 个单元/集成测试；冒烟样例库 G:\music\Lossless\anime。
+- 完成：V1 全部模块；V1.1 外观（圆角面板/主题/自绘标题栏/托盘）、乱码修复、手动换封面、手动分类（FR-94）；音乐库标准严格识别 + 碟封面/DISCSUBTITLE + Singles 页 + Library Health 页/CLI（FR-99f）；58 个单元/集成测试；冒烟样例库 G:\music\Lossless\anime。
 - 进行中：媒体键与 Chrome 冲突（计划：关 Chromium 媒体键处理，helper 直连 SMTC；Stop 键后播放器小异常未查）。
-- 待办：后续版本—专辑缺失信息提示；ReplayGain 不做。
+- 待办：用户音乐库 metadata 整体修正补全（未开始；依据 docs/library-standard.md，用 `--check` 报告定位问题）。ReplayGain 不做。
 
 ## 关键决策（已定，不要重评）
 - mpv 用子进程 + 命名管道 JSON IPC，不用 libmpv：免 Electron ABI 原生模块，崩溃隔离。
@@ -29,18 +30,23 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 - 标题栏：`titleBarStyle: 'hidden'` + `titleBarOverlay`（系统画窗口按钮，保留贴靠布局），主题切换时渲染进程读 CSS 变量后经 IPC 调 `setTitleBarOverlay` 改色。
 - 配色：曲库区用主题 token（`styles/themes.css` 按 `data-theme`）；播放栏/队列加 `.np-zone` 类，局部把 `--bg*` 重指向近黑色 `--np-*`，组件 CSS 不用分两套。
 - 关闭按钮默认隐藏到托盘（设置可关）；`win.on('close')` 永远 preventDefault，由 app 决定 hide 或 shutdown。
+- 任务栏悬浮预览：只用 Electron 原生 API（`setThumbarButtons` 上一首/播放暂停/下一首 + `setThumbnailToolTip` 曲目 + `setThumbnailClip` 裁到播放栏左侧 now-playing 区）；不自绘缩略图（需原生 DWM 代码）。按钮图标主进程用 sharp 从与渲染端相同的 SVG path 生成；clip 只裁 now-playing 文字（不含封面，裁得越小 Windows 缩得越少）。**坑**：Electron 只在首次 `ThumbBarAddButtons` 后置标志、之后只 Update；任务栏按钮重建（首次显示、隐藏到托盘再显示）后按钮丢失。绕法：hook `TaskbarButtonCreated`，由 helper 向本窗口 PostMessage `TaskbarCreated`，触发 Electron 的 RestoreThumbarButtons。托盘保持原生菜单（用户决定不做弹窗）。
 - 图标源 `build/icons/icon.svg` → `node scripts/build-icons.js`（需 Electron Node 跑 sharp）生成 `build/icon.ico`；exe 嵌图标靠 `signExecutable: false`（不能用 `signAndEditExecutable: false`，那会连资源编辑一起跳过）。
 - 文件夹视图（FR-48）已删除，不要恢复。
 - 用户手选数据（封面覆盖 `cover_overrides`、分类 `category_albums`）按 `(library_id, group_key)` 存，不用 `albums.id`（每次扫描重建）；改归类规则会让这类数据失联（旧行保留，规则回退即恢复）。
 - 改标签读取/文本修复逻辑时把 `SCAN_PARSER_VERSION` +1，下次扫描强制重读全部文件（files 表缓存的是解码后的标签）。
-- 专辑归类以“目录单元”为界：同单元同名=一张专辑（艺人不一致记 Various Artists），跨目录仍按 专辑艺人+专辑名。
-- 一首曲目的专辑：Albums 视图和 Uncategorized 都不显示。
+- 专辑身份 = 专辑艺人+专辑名（不含路径）；同目录单元同名、艺人不一致记 Various Artists。不从目录名推断专辑名、不合并碟后缀专辑（docs/library-standard.md S-GEN-2、S-DISC-5）。
+- 单曲 = 无 ALBUM 或组内只有一首（regroup 设 is_single=1）：不进 Albums/Artists/Uncategorized，在 Singles 页；仍是 albums 行，所以可换封面、归分类。
+- 封面只认 cover/folder/front 标准名（`coverPicker.standardCovers`）；有 `AlbumArt*.jpg` 的目录其 Folder.jpg 视为 WMP 生成而忽略（Node 读不到隐藏属性）。兜底 S-COV-9（`soleImage`）：非共享目录（专辑根/碟目录/独占单曲目录）只有一张图时任意名都当封面，排在内嵌封面之后；不按名字/尺寸过滤——用户会按标准整理库，兜底宁宽，错误交给检查报告。改封面规则用迁移重置 `cover_checked`，不要提 SCAN_PARSER_VERSION（会重读全部标签）。碟封面存 `disc_covers`，与专辑封面相同则不存；孤儿封面清理要同时排除 disc_covers 引用。
+- 视频不入库（S-GEN-5）：按内容判（music-metadata `format.hasVideo`），不按扩展名；mp4/wma 保留在 `AUDIO_EXTENSIONS`。视频文件行保留为 `parse_status='video'`（避免每次重读），track 构建只取 `ok`。要让已入库文件重读，用迁移把 `mtime_ms` 置 -1，不提 SCAN_PARSER_VERSION。
+- 检查规则只在 `src/checker/healthCheck.js`（纯函数，输入 `healthRepo.loadHealthData` 的行）；Health 页按需计算不落库。CLI `--check` 扫描到 `data/check-<pid>` 临时库再检查，入口在 `src/main/index.js`（单实例锁之前）。改扫描/检查规则须同步 `docs/library-standard.md`。
 - 主进程与渲染进程共用的纯函数放 `src/shared/`（如 `categoryTree.js`）。
 - 视图切换会卸载组件：要跨导航保留的状态用 `hooks/useSessionState`（会话内），滚动位置用 `hooks/useScrollMemory`（ViewHost 提供作用域，数据就绪后才恢复）。
 - 全部重置在 `main/db/resetData.js`（表清单按外键子表在前）；新增用户数据表时要加进清单。重置后用 `app.relaunch()` 重启，而不是逐个清各服务的内存状态。
 - 音质分级/文案只在 `src/shared/quality.js`；曲目 DTO 统一经 `trackSql.js` 的 `TRACK_COLS`/`toTrackDto`，播放器的当前曲目另在 `playerService.currentTrackDto` 拼。
 
 ## 用户偏好
+- 音乐库方针：程序严格识别、不猜，只报警告；由用户/agent 把源文件改到符合标准。
 - 代码/UI 文案英文；ai-docs 与对话中文。
 - 先说明理解与方案，批准后再写代码。
 - React 约定：CSS 走 className（运行时值用 CSS 变量）、常量在 `src/shared/constants/`、一个 JSX 文件一个渲染组件、弹窗 `ModalXxx`、图标 `IconXxx` SVG 组件、禁 emoji。

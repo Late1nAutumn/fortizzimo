@@ -23,6 +23,7 @@ import {
   COVER_SRC_KIND,
   UNCATEGORIZED,
   CATEGORY_NAME_MAX,
+  HEALTH_EXPORT_FORMAT,
 } from '../shared/constants/index.js';
 import { CH, EV } from '../shared/channels.js';
 import { toRelKey } from '../shared/pathUtil.js';
@@ -40,6 +41,9 @@ import { createSearchRepo } from './db/repos/searchRepo.js';
 import { createPlaylistRepo } from './db/repos/playlistRepo.js';
 import { createQueueRepo } from './db/repos/queueRepo.js';
 import { createCategoryRepo } from './db/repos/categoryRepo.js';
+import { loadHealthData } from './db/repos/healthRepo.js';
+import { runHealthCheck } from '../checker/healthCheck.js';
+import { formatReport } from '../checker/checkFolder.js';
 import { resolveRefs } from './db/repos/trackSql.js';
 import { resetUserData } from './db/resetData.js';
 import { createHelperClient } from './audio/helperClient.js';
@@ -57,6 +61,7 @@ import { handleImageProtocol, coverDataUrlFactory } from './protocol/imageProtoc
 import { registerIpc } from './ipc/registerIpc.js';
 import { createMainWindow } from './window/mainWindow.js';
 import { createAppTray } from './window/tray.js';
+import { createTaskbarPreview } from './window/taskbarPreview.js';
 import { createCoverService } from './library/coverService.js';
 import { AppError, invalidArg } from './errors.js';
 import { int, str, oneOf, intList } from './ipc/validate.js';
@@ -194,9 +199,11 @@ export function startApp(paths) {
     if (r.status === 'failed') toast(TOAST_LEVEL.ERROR, r.message || 'Scan stopped unexpectedly. See logs.');
   });
   let tray = null;
+  let taskbarPreview = null;
   player.on('state', (s) => {
     send(EV.PLAYER_STATE, s);
     tray?.update(s);
+    taskbarPreview?.update(s);
   });
   player.on('error', (e) => send(EV.PLAYER_ERROR, e));
   queue.on('changed', ({ itemsChanged }) => {
@@ -234,12 +241,23 @@ export function startApp(paths) {
   const driveMonitor = createDriveMonitor({ helper, onChange: () => refreshAndRemap().catch((e) => log.error(e.stack)) });
 
   // ---- IPC handlers
+  function healthReport(libraryId) {
+    const lib = libraryRepo.get(libraryId);
+    if (!lib || lib.removed_at) throw invalidArg('Unknown library');
+    return runHealthCheck(loadHealthData(db, libraryId, libraryService.resolveRoot(lib)));
+  }
   const handlers = {
     [CH.WINDOW_SET_TITLEBAR_COLORS]: ({ color, symbolColor }) => {
       const hex = /^#[0-9a-f]{6}$/i;
       if (!hex.test(str(color, 'color')) || !hex.test(str(symbolColor, 'symbolColor'))) throw invalidArg('colors must be #rrggbb');
       win?.setTitleBarOverlay({ color, symbolColor });
       win?.setBackgroundColor(color);
+    },
+    [CH.WINDOW_SET_THUMBNAIL_CLIP]: (rect) => {
+      if (rect == null) return taskbarPreview?.setClip(null);
+      const r = { x: int(rect.x, 'x'), y: int(rect.y, 'y'), width: int(rect.width, 'width'), height: int(rect.height, 'height') };
+      if (r.x < 0 || r.y < 0 || r.width <= 0 || r.height <= 0) throw invalidArg('Invalid clip rectangle');
+      taskbarPreview?.setClip(r);
     },
     [CH.APP_GET_INFO]: () => ({ version: app.getVersion(), appDir: paths.appDir, dataDir: paths.dataDir }),
     [CH.APP_OPEN_LOGS_DIR]: () => shell.openPath(logsDir()),
@@ -330,6 +348,27 @@ export function startApp(paths) {
     [CH.SCAN_CANCEL]: () => scanController.cancel(),
     [CH.SCAN_GET_STATE]: () => scanController.getState(),
     [CH.SCAN_GET_ERRORS]: ({ libraryId }) => scanRepo.errors(libraryId),
+    // Library Health (docs/library-standard.md): read-only check over the scanned data.
+    [CH.HEALTH_CHECK]: ({ libraryId }) => healthReport(int(libraryId, 'libraryId')),
+    [CH.HEALTH_EXPORT]: async ({ libraryId, format }) => {
+      const fmt = oneOf(format, Object.values(HEALTH_EXPORT_FORMAT), 'format');
+      const report = healthReport(int(libraryId, 'libraryId'));
+      const r = await dialog.showSaveDialog(win, {
+        defaultPath: `library-health.${fmt}`,
+        filters: [{ name: fmt === HEALTH_EXPORT_FORMAT.JSON ? 'JSON' : 'Markdown', extensions: [fmt] }],
+      });
+      if (r.canceled || !r.filePath) return { path: null };
+      fs.writeFileSync(r.filePath, formatReport(report, fmt));
+      return { path: r.filePath };
+    },
+    [CH.HEALTH_REVEAL]: ({ libraryId, relPath }) => {
+      const id = int(libraryId, 'libraryId');
+      if (!libraryService.isOnline(id)) throw new AppError(ERR.LIBRARY_OFFLINE, 'Library is offline');
+      const abs = libraryService.resolveTrackPath(id, String(relPath ?? ''));
+      if (!abs || !fs.existsSync(abs)) throw new AppError(ERR.PATH_NOT_FOUND, 'Path not found');
+      if (fs.statSync(abs).isDirectory()) return shell.openPath(abs);
+      shell.showItemInFolder(abs);
+    },
     [CH.BROWSE_ALBUMS]: (p) => browseRepo.albums(p),
     [CH.BROWSE_ALBUM]: ({ albumId }) => {
       const album = browseRepo.album(albumId);
@@ -339,6 +378,7 @@ export function startApp(paths) {
     [CH.BROWSE_ARTISTS]: (p) => browseRepo.artists(p),
     [CH.BROWSE_ARTIST_ALBUMS]: ({ name, libraryId }) => browseRepo.artistAlbums(name, libraryId),
     [CH.BROWSE_TRACKS]: (p) => browseRepo.tracks(p),
+    [CH.BROWSE_SINGLES]: (p) => browseRepo.singles(p),
     [CH.TRACK_DETAILS]: ({ trackId }) => {
       const t = browseRepo.trackRow(trackId);
       if (!t) throw invalidArg('Unknown track');
@@ -576,6 +616,7 @@ export function startApp(paths) {
       iconFile: vendor.iconFile,
       onCloseRequested,
     });
+    if (process.platform === 'win32') taskbarPreview = createTaskbarPreview({ win, player, log });
     try {
       tray = createAppTray({
         iconFile: vendor.iconFile,
@@ -591,6 +632,7 @@ export function startApp(paths) {
 
     // Background start-up; the UI renders from the DB meanwhile (NFR-3).
     helper.start();
+    if (taskbarPreview && helper.isAvailable()) taskbarPreview.attachHelper(helper);
     try {
       await mpv.start();
       await player.onEngineStarted();

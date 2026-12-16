@@ -25,7 +25,7 @@ export const AVAILABILITY = Object.freeze({
 });
 
 // Bump when tag reading / text repair changes: the next scan re-reads every file once.
-export const SCAN_PARSER_VERSION = 2;
+export const SCAN_PARSER_VERSION = 3;
 // Per-library settings key (+ library id) holding the parser version the library was last read with.
 export const SCAN_PARSER_VERSION_KEY_PREFIX = 'scan.parserVersion.';
 
@@ -61,6 +61,13 @@ export const SCAN_ERROR_STAGE = Object.freeze({
   THUMB: 'thumb',
 });
 
+// files.parse_status. VIDEO: the file has a video stream (PV / MV); kept so it is not re-read, never a track.
+export const FILE_PARSE_STATUS = Object.freeze({
+  OK: 'ok',
+  ERROR: 'error',
+  VIDEO: 'video',
+});
+
 export const SEVERITY = Object.freeze({
   ERROR: 'error',
   INFO: 'info',
@@ -75,7 +82,6 @@ export const CUE_STATUS = Object.freeze({
 export const COVER_SRC_KIND = Object.freeze({
   FOLDER: 'folder',
   EMBEDDED: 'embedded',
-  DIR_IMAGE: 'dir_image',
 });
 
 export const SCAN_IO_CONCURRENCY = 2;
@@ -89,7 +95,8 @@ export const CUE_FRAMES_PER_SECOND = 75;
 export const DISC_DIR_RE = /^(?:cd|disc|disk)[\s._-]*\d{1,2}\b.*$/i;
 // Disc marker at the end of an album title: "X (Disc 1)", "X Disc.2", "X [CD3]", "X - DISC1".
 export const DISC_SUFFIX_RE = /[\s_~:\-]*[(\[{（【]?\s*(?:disc|disk|cd)\s*[.#_-]?\s*(\d{1,2})\s*[)\]}）】]?\s*$/i;
-export const ARTIST_ALBUM_DIR_RE = /^(.+?)(?:\s+[-–]\s+|\+-\+)(.+)$/;
+// "X (Crèer disc)", "X Bonus Disc": a word followed by disc/disk at the end (W-DISC-IN-TITLE).
+export const DISC_WORD_SUFFIX_RE = /[\s(\[（【]\S+\s+(?:disc|disk)\s*[)\]）】]?\s*$/i;
 export const TRACK_PREFIX_RE = /^\d{1,3}(?:[\s._)\]-]|$)/;
 export const FILENAME_ARTIST_TITLE_RE = /^(.+?)\s*(?:\s-\s|\+-\+|\s–\s)\s*(.+)$/;
 export const ALBUM_DIR_MIN_FILES = 2;

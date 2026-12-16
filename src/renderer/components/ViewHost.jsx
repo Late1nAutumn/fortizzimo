@@ -12,6 +12,8 @@ import PlaylistView from '../views/PlaylistView.jsx';
 import LibrariesView from '../views/LibrariesView.jsx';
 import SettingsView from '../views/SettingsView.jsx';
 import ScanErrorsView from '../views/ScanErrorsView.jsx';
+import HealthView from '../views/HealthView.jsx';
+import SinglesView from '../views/SinglesView.jsx';
 
 const VIEWS = Object.freeze({
   [VIEW.ALBUMS]: AlbumsView,
@@ -25,6 +27,8 @@ const VIEWS = Object.freeze({
   [VIEW.LIBRARIES]: LibrariesView,
   [VIEW.SETTINGS]: SettingsView,
   [VIEW.SCAN_ERRORS]: ScanErrorsView,
+  [VIEW.HEALTH]: HealthView,
+  [VIEW.SINGLES]: SinglesView,
 });
 
 export default function ViewHost() {

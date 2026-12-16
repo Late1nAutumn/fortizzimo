@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import iconv from 'iconv-lite';
 import { splitDiscSuffix, applyCompilationRule } from '../../src/scanner/albumGrouper.js';
-import { coverCandidates, rankLooseImages } from '../../src/scanner/coverPicker.js';
+import { coverCandidates, discCoverCandidates, standardCovers, soleImage } from '../../src/scanner/coverPicker.js';
 import { repairLegacyFields, decodeRawFields } from '../../src/scanner/legacyText.js';
 import { COVER_SRC_KIND, VARIOUS_ARTISTS } from '../../src/shared/constants/index.js';
 
@@ -16,19 +16,16 @@ describe('album grouping (FR-36a/36b)', () => {
     expect(splitDiscSuffix('Symphony 9')).toBeNull();
   });
 
-  it('merges disc-suffixed titles only when the unit has two or more discs', () => {
+  it('does not merge disc-suffixed titles (S-DISC-5)', () => {
     const t = [
       { album: 'X (Disc 1)', albumArtist: 'A' },
       { album: 'X (Disc 2)', albumArtist: 'A' },
     ];
     applyCompilationRule(t);
     expect(t.map((x) => [x.album, x.discNo])).toEqual([
-      ['X', 1],
-      ['X', 2],
+      ['X (Disc 1)', undefined],
+      ['X (Disc 2)', undefined],
     ]);
-    const one = [{ album: 'Y (Disc 2)', albumArtist: 'A' }];
-    applyCompilationRule(one);
-    expect(one[0].album).toBe('Y (Disc 2)');
   });
 
   it('unifies one title with different artists as Various Artists, leaves singles alone', () => {
@@ -46,23 +43,32 @@ describe('album grouping (FR-36a/36b)', () => {
   });
 });
 
-describe('cover choice (FR-41)', () => {
-  it('ranks a square front scan above booklet spreads and back scans', () => {
-    const imgs = [
-      { relPath: 'Scans/01 booklet.jpg', inSubdir: true, width: 3000, height: 1500 },
-      { relPath: 'Scans/back.jpg', inSubdir: true, width: 1500, height: 1500 },
-      { relPath: 'Scans/02.jpg', inSubdir: true, width: 1400, height: 1400 },
-      { relPath: 'Scans/front.jpg', inSubdir: true, width: 1200, height: 1200 },
-    ];
-    expect(rankLooseImages(imgs).map((i) => i.relPath)).toEqual(['Scans/front.jpg', 'Scans/02.jpg', 'Scans/back.jpg', 'Scans/01 booklet.jpg']);
+describe('cover choice (library standard §6)', () => {
+  const imgs = (m) => (k) => (m[k] || []).map((relPath) => ({ relPath }));
+
+  it('accepts only cover/folder/front, in that order, and ignores WMP Folder.jpg', () => {
+    expect(standardCovers([{ relPath: 'a/front.png' }, { relPath: 'a/Cover.webp' }, { relPath: 'a/cover.jpg' }, { relPath: 'a/a01.jpg' }]).map((i) => i.relPath))
+      .toEqual(['a/cover.jpg', 'a/Cover.webp', 'a/front.png']);
+    expect(standardCovers([{ relPath: 'a/Folder.jpg' }, { relPath: 'a/AlbumArtSmall.jpg' }])).toEqual([]);
+    expect(standardCovers([{ relPath: 'a/INTIR-004~5-front.jpg' }, { relPath: 'a/back.jpg' }])).toEqual([]);
   });
 
-  it('does not share folder images between albums of a shared (misc) directory', () => {
-    const images = { misc: [{ relPath: 'misc/cover.jpg' }, { relPath: 'misc/Song A.jpg' }] };
+  it('album: folder cover, then Disc 1 cover, then embedded', () => {
     const c = coverCandidates(
-      { primaryDirRel: 'misc', firstTrackRelPath: 'misc/Song A.mp3', sharedDir: true, trackRelPaths: ['misc/Song A.mp3'], title: 'A' },
-      (k) => images[k] || [],
-      () => [],
+      { primaryDirRel: 'Al/Disc 2', disc1DirRel: 'Al/Disc 1', firstTrackRelPath: 'Al/Disc 1/01.flac', trackRelPaths: [] },
+      imgs({ al: ['Al/folder.jpg'], 'al/scans': ['Al/Scans/front.jpg'], 'al/disc 1': ['Al/Disc 1/cover.jpg'] }),
+    );
+    expect(c).toEqual([
+      { kind: COVER_SRC_KIND.FOLDER, relPath: 'Al/folder.jpg' },
+      { kind: COVER_SRC_KIND.FOLDER, relPath: 'Al/Disc 1/cover.jpg' },
+      { kind: COVER_SRC_KIND.EMBEDDED, relPath: 'Al/Disc 1/01.flac' },
+    ]);
+  });
+
+  it('shared directory: embedded, then same-name image; never the folder cover', () => {
+    const c = coverCandidates(
+      { primaryDirRel: 'misc', firstTrackRelPath: 'misc/Song A.mp3', sharedDir: true, isSingle: true, trackRelPaths: ['misc/Song A.mp3'] },
+      imgs({ misc: ['misc/cover.jpg', 'misc/Song A.jpg', 'misc/Song B.jpg'] }),
     );
     expect(c).toEqual([
       { kind: COVER_SRC_KIND.EMBEDDED, relPath: 'misc/Song A.mp3' },
@@ -70,11 +76,42 @@ describe('cover choice (FR-41)', () => {
     ]);
   });
 
+  it('single alone in its folder: embedded first, then the folder cover', () => {
+    const c = coverCandidates({ primaryDirRel: 's', firstTrackRelPath: 's/x.mp3', isSingle: true, trackRelPaths: ['s/x.mp3'] }, imgs({ s: ['s/cover.jpg'] }));
+    expect(c.map((x) => x.kind)).toEqual([COVER_SRC_KIND.EMBEDDED, COVER_SRC_KIND.FOLDER]);
+  });
+
+  it('disc cover: disc folder cover, then embedded', () => {
+    const c = discCoverCandidates({ dirRel: 'Al/CD2', firstTrackRelPath: 'Al/CD2/01.flac' }, imgs({ 'al/cd2': ['Al/CD2/cover.png', 'Al/CD2/cd2.jpg'] }));
+    expect(c.map((x) => x.relPath)).toEqual(['Al/CD2/cover.png', 'Al/CD2/01.flac']);
+  });
+
+  it('sole image fallback (S-COV-9): after embedded, any name, not in shared dirs', () => {
+    const al = coverCandidates(
+      { primaryDirRel: 'Al', firstTrackRelPath: 'Al/01.flac', trackRelPaths: [] },
+      imgs({ al: ['Al/a01.jpg'], 'al/scans': ['Al/Scans/front.jpg'] }),
+    );
+    expect(al.map((x) => x.relPath)).toEqual(['Al/01.flac', 'Al/a01.jpg']);
+    // Two images, a WMP leftover beside it, a bmp, a standard name: no fallback / no duplicate.
+    expect(soleImage([{ relPath: 'a/1.jpg' }, { relPath: 'a/2.jpg' }])).toEqual([]);
+    expect(soleImage([{ relPath: 'a/1.jpg' }, { relPath: 'a/AlbumArtSmall.jpg' }, { relPath: 'a/Folder.jpg' }])).toEqual([{ relPath: 'a/1.jpg' }]);
+    expect(soleImage([{ relPath: 'a/scan.bmp' }])).toEqual([]);
+    expect(soleImage([{ relPath: 'a/cover.jpg' }])).toEqual([]);
+    const shared = coverCandidates(
+      { primaryDirRel: 'misc', firstTrackRelPath: 'misc/A.mp3', sharedDir: true, isSingle: true, trackRelPaths: ['misc/A.mp3'] },
+      imgs({ misc: ['misc/x.jpg'] }),
+    );
+    expect(shared.map((x) => x.relPath)).toEqual(['misc/A.mp3']);
+    const single = coverCandidates({ primaryDirRel: 's', firstTrackRelPath: 's/x.mp3', isSingle: true, trackRelPaths: ['s/x.mp3'] }, imgs({ s: ['s/Booklet Front.jpg'] }));
+    expect(single.map((x) => x.relPath)).toEqual(['s/x.mp3', 's/Booklet Front.jpg']);
+    const disc = discCoverCandidates({ dirRel: 'Al/CD2', firstTrackRelPath: 'Al/CD2/01.flac' }, imgs({ 'al/cd2': ['Al/CD2/disc2.png'] }));
+    expect(disc.map((x) => x.relPath)).toEqual(['Al/CD2/01.flac', 'Al/CD2/disc2.png']);
+  });
+
   it('puts a user override first', () => {
     const c = coverCandidates(
       { primaryDirRel: 'a', firstTrackRelPath: null, override: { kind: COVER_SRC_KIND.FOLDER, relPath: 'a/x.png' } },
-      () => [{ relPath: 'a/cover.jpg' }],
-      () => [],
+      imgs({ a: ['a/cover.jpg'] }),
     );
     expect(c[0]).toMatchObject({ relPath: 'a/x.png', override: true });
   });

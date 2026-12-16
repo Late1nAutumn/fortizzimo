@@ -1,0 +1,50 @@
+.health-group {
+  margin-bottom: 8px;
+}
+.health-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.health-group-head:hover {
+  background: var(--bg-hover);
+}
+.health-group-chevron {
+  flex: none;
+  transition: transform 0.12s;
+}
+.health-group-head--open .health-group-chevron {
+  transform: rotate(90deg);
+}
+.health-group-code {
+  flex: none;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  color: var(--warn);
+}
+.health-group-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.health-group-rule {
+  flex: none;
+  font-size: 12px;
+}
+.health-group-count {
+  flex: none;
+  min-width: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.health-group-body {
+  padding: 6px 0 0 24px;
+}

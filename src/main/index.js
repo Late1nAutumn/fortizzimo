@@ -12,6 +12,17 @@ const check = ensureWritable(appDir, paths.dataDir);
 if (!check.ok) {
   dialog.showErrorBox(APP_NAME, notWritableMessage(appDir));
   app.exit(1);
+} else if (process.argv.includes('--check')) {
+  // Library Health check from the command line (docs/library-standard.md §11): no window, no lock.
+  applyElectronPaths(paths);
+  const { parseCheckArgs, runCheckCli } = await import('../checker/checkFolder.js');
+  const { resolveVendorPaths } = await import('./bootstrap/appPaths.js');
+  const path = await import('node:path');
+  const code = await runCheckCli(parseCheckArgs(process.argv), {
+    workDir: path.join(paths.dataDir, `check-${process.pid}`),
+    mpvConsolePath: resolveVendorPaths().mpvCom,
+  });
+  app.exit(code);
 } else {
   applyElectronPaths(paths);
   const { registerImageScheme } = await import('./protocol/imageProtocol.js');

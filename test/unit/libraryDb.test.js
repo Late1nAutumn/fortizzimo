@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openDb } from '../../src/main/db/connection.js';
 import { createLibraryRepo } from '../../src/main/db/repos/libraryRepo.js';
 import { createSearchRepo } from '../../src/main/db/repos/searchRepo.js';
@@ -11,6 +12,7 @@ import { createRemapService } from '../../src/main/library/remapService.js';
 import { runScan } from '../../src/scanner/scanCore.js';
 import { REMAP_HINT } from '../../src/shared/constants/index.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const log = { info() {}, warn() {}, error() {} };
 
 function tmpDir() {
@@ -63,7 +65,8 @@ describe('library + scan + playlists (integration)', () => {
     await scanAll();
     const tracks = db.prepare('SELECT rel_key, title, album FROM tracks').all();
     expect(tracks.map((t) => t.rel_key).sort()).toEqual(['band - album/01 lemon.mp3', 'band - album/02 米津 song.mp3']);
-    expect(tracks[0].album).toBe('Album');
+    // Untagged files are singles: the album is never taken from the folder name (S-GEN-2).
+    expect(db.prepare('SELECT count(*) AS n FROM albums WHERE is_single = 1').get().n).toBe(2);
 
     const isOnline = () => true;
     const search = createSearchRepo(db, isOnline);
@@ -113,6 +116,22 @@ describe('library + scan + playlists (integration)', () => {
     const r = await scanAll();
     expect(r[0].modified).toBe(1);
     expect(db.prepare("SELECT parse_status FROM files WHERE rel_key LIKE '%lemon%'").get().parse_status).toBe('ok');
+  });
+
+  it('skips files with a video stream whatever the extension, keeps audio-only mp4 (S-GEN-5)', async () => {
+    const fx = path.join(__dirname, '..', 'fixtures', 'video');
+    fs.mkdirSync(path.join(root, 'PV'));
+    fs.copyFileSync(path.join(fx, 'pv.mp4'), path.join(root, 'PV', 'pv.mp4'));
+    fs.copyFileSync(path.join(fx, 'audio-only.mp4'), path.join(root, 'PV', 'audio.mp4'));
+    const { library } = await svc.addLibrary(root);
+    await scanAll();
+    const keys = db.prepare('SELECT rel_key FROM tracks').all().map((t) => t.rel_key);
+    expect(keys).toContain('pv/audio.mp4');
+    expect(keys).not.toContain('pv/pv.mp4');
+    expect(db.prepare("SELECT parse_status FROM files WHERE rel_key = 'pv/pv.mp4'").get().parse_status).toBe('video');
+    // A rescan keeps the video out (the stored row is unchanged, not re-read as audio).
+    await scanAll();
+    expect(db.prepare('SELECT count(*) AS n FROM tracks WHERE library_id = ?').get(library.id).n).toBe(keys.length);
   });
 
   it('auto-remaps an offline library when its volume reappears (FR-87/88)', async () => {

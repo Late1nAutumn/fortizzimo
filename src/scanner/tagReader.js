@@ -38,6 +38,8 @@ function fromMusicMetadata(mm) {
     genre: firstString(c.genre),
   };
   const legacy = Object.keys(mm.native || {}).some((k) => LEGACY_TAG_TYPES.includes(k));
+  // W-LEGACY-ENCODING: 8-bit text in a tag format without a declared encoding.
+  const legacyText = legacy && Object.values(fields).some((v) => v && /[^\x00-\x7f]/.test(v)) ? 1 : 0;
   // Unicode tag formats (Vorbis, APEv2, ID3v2.4, MP4) can still hold double-encoded text;
   // only dense mojibake is repaired there.
   const repaired = repairLegacyFields(fields, { strict: !legacy }).fields;
@@ -55,11 +57,15 @@ function fromMusicMetadata(mm) {
       trackTotal: c.track?.of ?? null,
       discNo: c.disk?.no ?? null,
       discTotal: c.disk?.of ?? null,
+      discSubtitle: firstString(c.discsubtitle),
       year: c.year ?? null,
       compilation: c.compilation ? 1 : null,
     },
     hasEmbeddedCover: false,
+    // Containers like mp4 / ogg / asf may hold video (PV, MV); such files are not music tracks.
+    hasVideo: !!f.hasVideo,
     embeddedCue: findNativeCue(mm.native),
+    legacyText,
   };
 }
 

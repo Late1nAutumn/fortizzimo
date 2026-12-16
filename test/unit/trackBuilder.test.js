@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildTracks } from '../../src/scanner/trackBuilder.js';
 import { resolveFileRef, chooseCue } from '../../src/scanner/cueResolver.js';
-import { isAlbumDir } from '../../src/scanner/albumGrouper.js';
 import { VARIOUS_ARTISTS } from '../../src/shared/constants/index.js';
 
 let nextId = 1;
@@ -62,20 +61,25 @@ describe('trackBuilder', () => {
     expect(tracks.map((t) => t.subIndex)).toEqual([1, 2]);
   });
 
-  it('makes untagged loose files singles and groups R4 folders as albums (FR-35/37)', () => {
+  it('never infers an album from folder names: untagged files are singles (S-GEN-2)', () => {
     const lemon = audio('米津玄师+-+Lemon.flac', {});
     const loose1 = audio('Singles/song a.mp3', {});
     const loose2 = audio('Singles/song b.mp3', {});
-    const n1 = audio('Some Album/01 intro.mp3', {});
-    const n2 = audio('Some Album/02 outro.mp3', {});
+    const n1 = audio('Artist - Some Album/01 intro.mp3', {});
+    const n2 = audio('Artist - Some Album/02 outro.mp3', {});
     const { tracks } = buildTracks([lemon, loose1, loose2, n1, n2], []);
     const by = (p) => tracks.find((t) => t.relPath === p);
     expect(by('米津玄师+-+Lemon.flac').isSingle).toBe(true);
     expect(by('米津玄师+-+Lemon.flac').artist).toBe('米津玄师');
     expect(by('米津玄师+-+Lemon.flac').title).toBe('Lemon');
     expect(by('Singles/song a.mp3').groupKey).not.toBe(by('Singles/song b.mp3').groupKey);
-    expect(by('Some Album/01 intro.mp3').album).toBe('Some Album');
-    expect(by('Some Album/01 intro.mp3').groupKey).toBe(by('Some Album/02 outro.mp3').groupKey);
+    expect(by('Artist - Some Album/01 intro.mp3').isSingle).toBe(true);
+    expect(by('Artist - Some Album/01 intro.mp3').groupKey).not.toBe(by('Artist - Some Album/02 outro.mp3').groupKey);
+  });
+
+  it('keeps DISCSUBTITLE (S-DISC-4)', () => {
+    const t = audio('Box/CD2/01.flac', { album: 'Box', artist: 'A', trackNo: 1, discNo: 2, discSubtitle: 'Bonus' });
+    expect(buildTracks([t], []).tracks[0].discSubtitle).toBe('Bonus');
   });
 
   it('applies the compilation rule across CD1/CD2 (FR-36a)', () => {
@@ -87,19 +91,6 @@ describe('trackBuilder', () => {
     expect(tracks.find((t) => t.relPath === 'Hits/CD1/01.mp3').albumArtist).toBe(VARIOUS_ARTISTS);
     expect(tracks.find((t) => t.relPath === 'Hits/CD2/01.mp3').groupKey).toBe(tracks.find((t) => t.relPath === 'Hits/CD1/01.mp3').groupKey);
     expect(tracks.find((t) => t.relPath === 'Solo/01.mp3').albumArtist).toBeNull();
-  });
-});
-
-describe('isAlbumDir', () => {
-  const base = { isRoot: false, hasCue: false, parentName: 'P', parentIsRoot: false, audio: [] };
-  it('R1..R4 and root restrictions', () => {
-    expect(isAlbumDir({ ...base, name: 'x', hasCue: true }).reason).toBe('R1');
-    expect(isAlbumDir({ ...base, name: 'CD2' })).toMatchObject({ reason: 'R2', albumNameSource: 'P' });
-    expect(isAlbumDir({ ...base, name: 'Foo - Bar' }).reason).toBe('R3');
-    expect(isAlbumDir({ ...base, name: 'Foo-Bar' }).isAlbum).toBe(false);
-    expect(isAlbumDir({ ...base, name: 'x', audio: [{ fileName: '01 a.mp3' }, { fileName: 'b.mp3' }] }).reason).toBe('R4');
-    expect(isAlbumDir({ ...base, name: 'x', audio: [{ fileName: '01 a.mp3' }] }).isAlbum).toBe(false);
-    expect(isAlbumDir({ ...base, name: 'A - B', isRoot: true }).isAlbum).toBe(false);
   });
 });
 
@@ -134,9 +125,4 @@ describe('review fixes', () => {
     expect(tracks.map((t) => t.title)).toEqual(['Track 01', 'Track 02']);
   });
 
-  it('uses the library root folder name when the root itself is an album dir', () => {
-    const t = audio('01 x.flac', {});
-    const { tracks } = buildTracks([t], [cue('root.cue', 'TITLE "x"\n')], { rootName: 'My Album' });
-    expect(tracks[0].album).toBe('My Album');
-  });
 });

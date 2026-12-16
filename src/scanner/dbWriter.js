@@ -8,11 +8,11 @@ export function createDbWriter(db) {
     INSERT INTO files (library_id, rel_path, rel_key, dir_key, kind, ext, size, mtime_ms, parse_status,
       t_title, t_artist, t_album, t_album_artist, t_track_no, t_track_total, t_disc_no, t_disc_total,
       t_year, t_genre, t_compilation, duration_sec, codec, container, sample_rate, bit_depth, channels, bitrate,
-      has_embedded_cover, embedded_cue, cue_text, cue_enc_detected, cue_enc_used, error_message, scanned_at)
+      t_disc_subtitle, t_legacy, has_embedded_cover, embedded_cue, cue_text, cue_enc_detected, cue_enc_used, error_message, scanned_at)
     VALUES (@library_id, @rel_path, @rel_key, @dir_key, @kind, @ext, @size, @mtime_ms, @parse_status,
       @t_title, @t_artist, @t_album, @t_album_artist, @t_track_no, @t_track_total, @t_disc_no, @t_disc_total,
       @t_year, @t_genre, @t_compilation, @duration_sec, @codec, @container, @sample_rate, @bit_depth, @channels, @bitrate,
-      @has_embedded_cover, @embedded_cue, @cue_text, @cue_enc_detected, @cue_enc_used, @error_message, @scanned_at)
+      @t_disc_subtitle, @t_legacy, @has_embedded_cover, @embedded_cue, @cue_text, @cue_enc_detected, @cue_enc_used, @error_message, @scanned_at)
     ON CONFLICT (library_id, rel_key) DO UPDATE SET
       rel_path=excluded.rel_path, dir_key=excluded.dir_key, kind=excluded.kind, ext=excluded.ext,
       size=excluded.size, mtime_ms=excluded.mtime_ms, parse_status=excluded.parse_status,
@@ -22,6 +22,7 @@ export function createDbWriter(db) {
       t_genre=excluded.t_genre, t_compilation=excluded.t_compilation, duration_sec=excluded.duration_sec,
       codec=excluded.codec, container=excluded.container, sample_rate=excluded.sample_rate,
       bit_depth=excluded.bit_depth, channels=excluded.channels, bitrate=excluded.bitrate,
+      t_disc_subtitle=excluded.t_disc_subtitle, t_legacy=excluded.t_legacy,
       has_embedded_cover=excluded.has_embedded_cover, embedded_cue=excluded.embedded_cue,
       cue_text=excluded.cue_text, cue_enc_detected=excluded.cue_enc_detected, cue_enc_used=excluded.cue_enc_used,
       error_message=excluded.error_message, scanned_at=excluded.scanned_at`);
@@ -38,13 +39,14 @@ export function createDbWriter(db) {
 
   const upsertTrack = db.prepare(`
     INSERT INTO tracks (library_id, file_id, rel_key, sub_index, cue_sheet_id, start_sec, end_sec, title, artist,
-      album, album_artist, disc_no, track_no, year, genre, duration_sec, dir_key, is_single, group_key, sort_key)
+      album, album_artist, disc_no, disc_subtitle, track_no, year, genre, duration_sec, dir_key, is_single, group_key, sort_key)
     VALUES (@library_id, @file_id, @rel_key, @sub_index, @cue_sheet_id, @start_sec, @end_sec, @title, @artist,
-      @album, @album_artist, @disc_no, @track_no, @year, @genre, @duration_sec, @dir_key, @is_single, @group_key, @sort_key)
+      @album, @album_artist, @disc_no, @disc_subtitle, @track_no, @year, @genre, @duration_sec, @dir_key, @is_single, @group_key, @sort_key)
     ON CONFLICT (library_id, rel_key, sub_index) DO UPDATE SET
       file_id=excluded.file_id, cue_sheet_id=excluded.cue_sheet_id, start_sec=excluded.start_sec,
       end_sec=excluded.end_sec, title=excluded.title, artist=excluded.artist, album=excluded.album,
-      album_artist=excluded.album_artist, disc_no=excluded.disc_no, track_no=excluded.track_no,
+      album_artist=excluded.album_artist, disc_no=excluded.disc_no, disc_subtitle=excluded.disc_subtitle,
+      track_no=excluded.track_no,
       year=excluded.year, genre=excluded.genre, duration_sec=excluded.duration_sec, dir_key=excluded.dir_key,
       is_single=excluded.is_single, group_key=excluded.group_key, sort_key=excluded.sort_key`);
   const insertCue = db.prepare(`
@@ -81,6 +83,7 @@ export function createDbWriter(db) {
         album: t.album,
         album_artist: t.albumArtist,
         disc_no: t.discNo,
+        disc_subtitle: t.discSubtitle || null,
         track_no: t.trackNo,
         year: t.year,
         genre: t.genre,
@@ -149,7 +152,7 @@ export function createDbWriter(db) {
         album_artist: albumArtist,
         year,
         genre,
-        is_single: first.is_single,
+        is_single: first.is_single || list.length === 1 ? 1 : 0,
         track_count: list.length,
         disc_count: discs.size,
         total_duration_sec: dur,
@@ -198,7 +201,9 @@ export function createDbWriter(db) {
 // Remove covers no album references, returning thumbnail rel paths to delete.
 export function collectOrphanCovers(db) {
   const rows = db
-    .prepare('SELECT id, thumb320_rel, thumb512_rel FROM covers WHERE id NOT IN (SELECT cover_id FROM albums WHERE cover_id IS NOT NULL)')
+    .prepare(`SELECT id, thumb320_rel, thumb512_rel FROM covers
+       WHERE id NOT IN (SELECT cover_id FROM albums WHERE cover_id IS NOT NULL)
+         AND id NOT IN (SELECT cover_id FROM disc_covers)`)
     .all();
   const del = db.prepare('DELETE FROM covers WHERE id = ?');
   db.transaction(() => rows.forEach((r) => del.run(r.id)))();

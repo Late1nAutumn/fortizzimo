@@ -4,8 +4,9 @@ import m003 from './migrations/003_categories.js';
 import m004 from './migrations/004_library_standard.js';
 import m005 from './migrations/005_sole_image_cover.js';
 import m006 from './migrations/006_skip_video_files.js';
+import m007 from './migrations/007_one_track_albums.js';
 
-const MIGRATIONS = [m001, m002, m003, m004, m005, m006];
+const MIGRATIONS = [m001, m002, m003, m004, m005, m006, m007];
 
 export function migrate(db) {
   const current = db.pragma('user_version', { simple: true });

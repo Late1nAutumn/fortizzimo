@@ -107,7 +107,7 @@ export function createBrowseRepo(db, isOnline) {
         .all()
         .map((r) => toTrackDto(r, isOnline));
     },
-    // Singles (S-SGL-1/2): tracks of one-track or album-less groups, shown apart from albums.
+    // Singles (S-SGL-1/2): tracks without ALBUM, shown apart from albums.
     singles({ libraryId = null } = {}) {
       return db
         .prepare(`SELECT ${TRACK_COLS} FROM tracks t JOIN files f ON f.id = t.file_id JOIN albums a ON a.id = t.album_id

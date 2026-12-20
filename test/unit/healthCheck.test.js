@@ -9,7 +9,7 @@ function lib({ albums, images = [] }) {
   const rows = [];
   albums.forEach((a, i) => {
     const id = i + 1;
-    rows.push({ id, title: a.title, albumArtist: a.artist || 'A', isSingle: a.files.length === 1, trackCount: a.files.length, discCount: 1, coverId: a.cover ? 1 : null });
+    rows.push({ id, title: a.title, albumArtist: a.artist || 'A', isSingle: !!a.noTag, trackCount: a.files.length, discCount: 1, coverId: a.cover ? 1 : null });
     a.files.forEach((rel, n) => {
       const tag = { tAlbum: a.noTag ? null : a.title, tTitle: 't', tArtist: 'A', tTrackNo: n + 1, ...(a.tags || {}) };
       files.push({ relPath: rel, kind: 'audio', ...tag });
@@ -100,5 +100,23 @@ describe('health check (library standard)', () => {
     const v = r.findings.filter((f) => f.code === C.VIDEO_FILE);
     expect(v.map((f) => [f.path, f.items])).toEqual([['PV', ['a.mp4', 'b.mp4']], ['PV/LIVE', ['c.mp4']]]);
     expect(v[0].rule).toBe('S-GEN-5');
+  });
+  it('treats one-track albums like singles in a shared folder (S-SGL-1, S-DIR-3)', () => {
+    const r = runHealthCheck(
+      lib({
+        albums: [
+          { title: 'OST A', files: ['singles/a.mp3'], tags: { tTrackNo: null } },
+          { title: 'OST B', files: ['singles/b.mp3'], tags: { tTrackNo: null } },
+          { title: 'Full', files: ['mixed/01.mp3', 'mixed/02.mp3'] },
+          { title: 'Stray', files: ['mixed/x.mp3'] },
+        ],
+      }),
+    );
+    const c = codes(r);
+    expect(c).not.toContain(`${C.DIR_MULTI_ALBUM} singles`);
+    expect(c).toContain(`${C.DIR_MULTI_ALBUM} mixed`);
+    expect(c.some((x) => x.startsWith(C.NO_TRACKNO))).toBe(false);
+    const noCover = r.findings.filter((f) => f.code === C.NO_COVER && f.path.startsWith('singles/'));
+    expect(noCover.map((f) => f.message)).toEqual(['No embedded or same-name cover for this track.', 'No embedded or same-name cover for this track.']);
   });
 });

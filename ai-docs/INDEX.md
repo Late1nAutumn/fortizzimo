@@ -36,7 +36,7 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 - 用户手选数据（封面覆盖 `cover_overrides`、分类 `category_albums`）按 `(library_id, group_key)` 存，不用 `albums.id`（每次扫描重建）；改归类规则会让这类数据失联（旧行保留，规则回退即恢复）。
 - 改标签读取/文本修复逻辑时把 `SCAN_PARSER_VERSION` +1，下次扫描强制重读全部文件（files 表缓存的是解码后的标签）。
 - 专辑身份 = 专辑艺人+专辑名（不含路径）；同目录单元同名、艺人不一致记 Various Artists。不从目录名推断专辑名、不合并碟后缀专辑（docs/library-standard.md S-GEN-2、S-DISC-5）。
-- 单曲 = 无 ALBUM 或组内只有一首（regroup 设 is_single=1）：不进 Albums/Artists/Uncategorized，在 Singles 页；仍是 albums 行，所以可换封面、归分类。
+- 单曲 = 只有无 ALBUM 的曲目（S-SGL-1，用户 2026-12-20 定；一曲专辑照样进专辑列表，regroup 不再按曲目数设 is_single）。体检里单曲和一曲专辑同等对待（共享目录不报 W-DIR-MULTI-ALBUM、不查曲号）。单曲：不进 Albums/Artists/Uncategorized，在 Singles 页；仍是 albums 行，所以可换封面、归分类。
 - 封面只认 cover/folder/front 标准名（`coverPicker.standardCovers`）；有 `AlbumArt*.jpg` 的目录其 Folder.jpg 视为 WMP 生成而忽略（Node 读不到隐藏属性）。兜底 S-COV-9（`soleImage`）：非共享目录（专辑根/碟目录/独占单曲目录）只有一张图时任意名都当封面，排在内嵌封面之后；不按名字/尺寸过滤——用户会按标准整理库，兜底宁宽，错误交给检查报告。改封面规则用迁移重置 `cover_checked`，不要提 SCAN_PARSER_VERSION（会重读全部标签）。碟封面存 `disc_covers`，与专辑封面相同则不存；孤儿封面清理要同时排除 disc_covers 引用。
 - 视频不入库（S-GEN-5）：按内容判（music-metadata `format.hasVideo`），不按扩展名；mp4/wma 保留在 `AUDIO_EXTENSIONS`。视频文件行保留为 `parse_status='video'`（避免每次重读），track 构建只取 `ok`。要让已入库文件重读，用迁移把 `mtime_ms` 置 -1，不提 SCAN_PARSER_VERSION。
 - 检查规则只在 `src/checker/healthCheck.js`（纯函数，输入 `healthRepo.loadHealthData` 的行）；Health 页按需计算不落库。CLI `--check` 扫描到 `data/check-<pid>` 临时库再检查，入口在 `src/main/index.js`（单实例锁之前）。改扫描/检查规则须同步 `docs/library-standard.md`。

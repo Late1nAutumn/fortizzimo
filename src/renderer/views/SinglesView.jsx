@@ -6,7 +6,7 @@ import { useLibraryStore } from '../stores/libraryStore.js';
 import { useUiStore } from '../stores/uiStore.js';
 import TrackTable from '../components/TrackTable.jsx';
 
-// Singles (library standard S-SGL-1/2): tracks without an album, or alone in their album.
+// Singles (library standard S-SGL-1/2): tracks without ALBUM.
 // They are kept out of Albums; each can still get its own cover and category.
 export default function SinglesView() {
   const version = useLibraryStore((s) => s.dataVersion);

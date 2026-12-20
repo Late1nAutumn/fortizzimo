@@ -152,7 +152,8 @@ export function createDbWriter(db) {
         album_artist: albumArtist,
         year,
         genre,
-        is_single: first.is_single || list.length === 1 ? 1 : 0,
+        // S-SGL-1: only tracks without ALBUM are singles; a one-track album is still an album.
+        is_single: first.is_single ? 1 : 0,
         track_count: list.length,
         disc_count: discs.size,
         total_duration_sec: dur,

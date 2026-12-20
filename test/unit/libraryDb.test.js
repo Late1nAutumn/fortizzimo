@@ -134,6 +134,16 @@ describe('library + scan + playlists (integration)', () => {
     expect(db.prepare('SELECT count(*) AS n FROM tracks WHERE library_id = ?').get(library.id).n).toBe(keys.length);
   });
 
+  it('lists a one-track album as an album, not a single (S-SGL-1)', async () => {
+    fs.copyFileSync(path.join(__dirname, '..', 'fixtures', 'tagged-album-track.m4a'), path.join(root, 'Band - Album', 'theme.m4a'));
+    await svc.addLibrary(root);
+    await scanAll();
+    const a = db.prepare("SELECT is_single, track_count FROM albums WHERE title = 'Some OST'").get();
+    expect(a).toEqual({ is_single: 0, track_count: 1 });
+    // The three untagged files stay singles.
+    expect(db.prepare('SELECT count(*) AS n FROM albums WHERE is_single = 1').get().n).toBe(3);
+  });
+
   it('auto-remaps an offline library when its volume reappears (FR-87/88)', async () => {
     const { library } = await svc.addLibrary(root);
     await scanAll();

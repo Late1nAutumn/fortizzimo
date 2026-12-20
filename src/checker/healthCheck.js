@@ -87,6 +87,8 @@ export function runHealthCheck(data) {
   const albumById = new Map(data.albums.map((a) => [a.id, a]));
   const tracksByAlbum = groupBy(data.tracks, (t) => t.albumId);
   const albumName = (a) => `${a.albumArtist} - ${a.title}`;
+  // Singles and one-track albums (S-SGL-1): fine in a shared singles folder, no per-album tag checks.
+  const isLone = (a) => a.isSingle || a.trackCount === 1;
   const unitOfTrack = (t) => unitRootOf(dirOfRel(t.relPath));
   const albumPath = (a) => {
     const units = [...new Set((tracksByAlbum.get(a.id) || []).map(unitOfTrack))];
@@ -105,12 +107,12 @@ export function runHealthCheck(data) {
     if (ids.size < 2) continue;
     sharedUnits.add(u);
     const list = [...ids].map((id) => albumById.get(id)).filter(Boolean);
-    const multi = list.filter((a) => !a.isSingle);
-    // A folder of singles is fine (S-DIR-3); an album mixed with anything else is not.
+    const multi = list.filter((a) => !isLone(a));
+    // A folder of singles / one-track albums is fine (S-DIR-3); a multi-track album mixed with anything else is not.
     if (multi.length === 0) continue;
     add(C.DIR_MULTI_ALBUM, {
       path: u,
-      message: `${multi.length} album(s) and ${list.length - multi.length} single(s) share this folder.`,
+      message: `${multi.length} album(s) and ${list.length - multi.length} single track(s) share this folder.`,
       items: listed(list.map((a) => `${albumName(a)} (${a.trackCount} track${a.trackCount === 1 ? '' : 's'})`)),
       suggestion: { action: HEALTH_ACTION.SET_TAG, detail: 'Make ALBUM / ALBUMARTIST identical for tracks of one album, or move other tracks out.' },
     });
@@ -208,7 +210,7 @@ export function runHealthCheck(data) {
   }
   for (const a of data.albums) {
     const tracks = tracksByAlbum.get(a.id) || [];
-    if (!a.isSingle) {
+    if (!isLone(a)) {
       const noNo = tracks.filter((t) => t.trackNo == null);
       if (noNo.length) add(C.NO_TRACKNO, { path: albumPath(a), album: albumName(a), message: `${noNo.length} track(s) have no TRACKNUMBER.`, items: listed(noNo.map((t) => baseOfRel(t.relPath))) });
       const raw = new Set(tracks.map((t) => (t.subIndex === 0 ? fileByRel.get(t.relPath)?.tAlbum : t.album) || '').map((s) => s.trim()));
@@ -225,7 +227,7 @@ export function runHealthCheck(data) {
     const garbled = tracks.filter((t) => [t.title, t.artist, t.album].some(looksGarbled));
     if (garbled.length || looksGarbled(a.albumArtist === VARIOUS_ARTISTS ? '' : a.albumArtist)) {
       add(C.MOJIBAKE, {
-        path: a.isSingle ? tracks[0]?.relPath ?? '' : albumPath(a),
+        path: isLone(a) ? tracks[0]?.relPath ?? '' : albumPath(a),
         album: albumName(a),
         message: 'Text looks garbled (wrong encoding or invisible characters).',
         items: listed(garbled.map((t) => `${baseOfRel(t.relPath)}: ${[t.title, t.artist, t.album].map((v) => v || '-').join(' / ')}`)),
@@ -239,7 +241,13 @@ export function runHealthCheck(data) {
     const tracks = tracksByAlbum.get(a.id) || [];
     const unit = albumPath(a);
     if (a.coverId == null) {
-      add(C.NO_COVER, { path: a.isSingle ? tracks[0]?.relPath ?? unit : unit, album: albumName(a), message: a.isSingle ? 'Single without embedded or same-name cover.' : 'Album without a cover.' });
+      // Singles and one-track albums in a shared folder only take embedded / same-name covers (S-COV-7).
+      const perTrack = a.isSingle || (a.trackCount === 1 && sharedUnits.has(unit));
+      add(C.NO_COVER, {
+        path: perTrack ? tracks[0]?.relPath ?? unit : unit,
+        album: albumName(a),
+        message: perTrack ? 'No embedded or same-name cover for this track.' : 'Album without a cover.',
+      });
     } else if (a.coverWidth && a.coverHeight && Math.min(a.coverWidth, a.coverHeight) < COVER_MIN_SIDE) {
       add(C.COVER_SMALL, { path: unit, album: albumName(a), message: `Cover is ${a.coverWidth}x${a.coverHeight}.` });
     }

@@ -119,4 +119,19 @@ describe('health check (library standard)', () => {
     const noCover = r.findings.filter((f) => f.code === C.NO_COVER && f.path.startsWith('singles/'));
     expect(noCover.map((f) => f.message)).toEqual(['No embedded or same-name cover for this track.', 'No embedded or same-name cover for this track.']);
   });
+  it('ignores DATE differences; flags only image-like long files without CUE', () => {
+    const data = lib({
+      albums: [
+        { title: 'Anthology', files: ['An/01.flac', 'An/02.flac'] },
+        { title: 'Image', files: ['Img/Image.flac'], tags: { tTitle: 'Image' } },
+        { title: 'Drama', files: ['Dr/drama.flac'], tags: { tTitle: 'Episode 1' } },
+      ],
+    });
+    data.tracks.filter((t) => t.relPath.startsWith('An/')).forEach((t, i) => (t.year = 1999 + i));
+    for (const f of data.files) if (!f.relPath.startsWith('An/')) f.durationSec = 3000;
+    const c = codes(runHealthCheck(data));
+    expect(c.some((x) => x.startsWith(C.ALBUM_FIELD_MIXED))).toBe(false);
+    expect(c).toContain(`${C.CUE_ORPHAN_AUDIO} Img/Image.flac`);
+    expect(c).not.toContain(`${C.CUE_ORPHAN_AUDIO} Dr/drama.flac`);
+  });
 });

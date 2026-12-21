@@ -24,6 +24,11 @@ export const COVER_NAME_PRIORITY = Object.freeze(['cover', 'folder', 'front']);
 export const COVER_EXT_PRIORITY = Object.freeze(['jpg', 'jpeg', 'png', 'webp']);
 // Extensions accepted for a single's same-name image (S-COV-7).
 export const SINGLE_COVER_EXT_RE = /\.(jpe?g|png|webp)$/i;
+// Characters Windows forbids in file names; an album-name cover writes them as '_' (S-COV-7).
+export const FILE_NAME_INVALID_RE = /[\/\\:*?"<>|]/g;
+export const FILE_NAME_INVALID_REPLACEMENT = '_';
+// Leading / trailing spaces and dots, which Windows drops from file names.
+export const FILE_NAME_TRIM_RE = /^[\s.]+|[\s.]+$/g;
 // Windows Media Player downloads (S-COV-2). Their Folder.jpg is ignored too.
 export const WMP_ART_RE = /^albumart(?:small|_\{[0-9a-f-]+\}_(?:large|small))\.jpg$/i;
 // Subfolders offered by Change Cover... (manual choice only; never picked automatically).

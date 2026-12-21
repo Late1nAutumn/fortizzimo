@@ -6,6 +6,9 @@ import {
   WMP_ART_RE,
   DISC_DIR_RE,
   COVER_SRC_KIND,
+  FILE_NAME_INVALID_RE,
+  FILE_NAME_INVALID_REPLACEMENT,
+  FILE_NAME_TRIM_RE,
 } from '../shared/constants/index.js';
 import { baseOfRel, dirOfRel, toRelKey, stemOf, extOf } from '../shared/pathUtil.js';
 import { normalizeText } from '../shared/textNormalize.js';
@@ -64,6 +67,21 @@ function sameNameImages(images, trackRelPaths) {
   });
 }
 
+// Comparable file-name stem: normalized like album identity, with characters Windows forbids as '_'.
+function fileNameKey(s) {
+  return normalizeText(s).replace(FILE_NAME_INVALID_RE, FILE_NAME_INVALID_REPLACEMENT).replace(FILE_NAME_TRIM_RE, '');
+}
+
+// Images named after the album ("Dark Passion Play.jpg") in a shared folder (S-COV-7 step 4).
+export function albumNameImages(images, albumTitle) {
+  const key = fileNameKey(albumTitle);
+  if (!key) return [];
+  return images.filter((im) => {
+    const name = baseOfRel(im.relPath);
+    return SINGLE_COVER_EXT_RE.test(name) && fileNameKey(stemOf(name)) === key;
+  });
+}
+
 // The directory unit root: the parent of a disc folder (Disc 1, CD2...), else the folder itself.
 export function unitRootOf(dirRel) {
   return dirRel && DISC_DIR_RE.test(baseOfRel(dirRel)) ? dirOfRel(dirRel) : dirRel;
@@ -73,7 +91,7 @@ const folder = (im) => ({ kind: COVER_SRC_KIND.FOLDER, relPath: im.relPath });
 
 /**
  * Ordered cover candidates for an album or single (docs/library-standard.md §6).
- * album: { primaryDirRel, disc1DirRel, firstTrackRelPath, isSingle, sharedDir, trackRelPaths, override }
+ * album: { title, primaryDirRel, disc1DirRel, firstTrackRelPath, isSingle, sharedDir, trackRelPaths, override }
  *   disc1DirRel: the "Disc 1" folder of a multi-disc album, else null
  *   sharedDir:   the directory unit holds more than one album / single (S-COV-6)
  * @param {(dirKey: string) => {relPath: string}[]} imagesInDir
@@ -87,7 +105,10 @@ export function coverCandidates(album, imagesInDir) {
 
   if (album.sharedDir) {
     out.push(...embedded);
-    out.push(...sameNameImages(imagesInDir(toRelKey(album.primaryDirRel)), album.trackRelPaths || []).map(folder));
+    const dirImages = imagesInDir(toRelKey(album.primaryDirRel));
+    out.push(...sameNameImages(dirImages, album.trackRelPaths || []).map(folder));
+    // A single's "album" is its own title, already covered by the same-name image.
+    if (!album.isSingle) out.push(...albumNameImages(dirImages, album.title).map(folder));
     return out;
   }
   if (album.isSingle) {

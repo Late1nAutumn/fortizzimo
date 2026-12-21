@@ -412,6 +412,7 @@ export async function coverPhase({ db, dataDir, lib, addError, progress = () => 
     const albumPick = await pick(
       coverCandidates(
         {
+          title: a.title,
           primaryDirRel: primaryRel,
           disc1DirRel: discs.size > 1 ? discs.get(1)?.dirRel ?? null : null,
           firstTrackRelPath: rows[0]?.rel_path ?? null,

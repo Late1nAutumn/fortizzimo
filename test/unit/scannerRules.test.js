@@ -76,6 +76,27 @@ describe('cover choice (library standard §6)', () => {
     ]);
   });
 
+  it('shared directory: an album takes an image named after ALBUM after same-name images (S-COV-7)', () => {
+    const tracks = ['imba/Nightwish - Eva.mp3', 'imba/Nightwish - Amaranth.mp3'];
+    const c = coverCandidates(
+      { title: 'Dark Passion Play', primaryDirRel: 'imba', firstTrackRelPath: tracks[0], sharedDir: true, isSingle: false, trackRelPaths: tracks },
+      imgs({ imba: ['imba/cover.jpg', 'imba/dark passion play.PNG', 'imba/Other.jpg'] }),
+    );
+    expect(c.map((x) => x.relPath)).toEqual([tracks[0], 'imba/dark passion play.PNG']);
+    // Characters Windows forbids are written as '_', trailing dots dropped.
+    const odd = coverCandidates(
+      { title: 'Fate/stay night: OST...', primaryDirRel: 'm', firstTrackRelPath: null, sharedDir: true, isSingle: false, trackRelPaths: ['m/a.mp3'] },
+      imgs({ m: ['m/Fate_stay night_ OST.jpg'] }),
+    );
+    expect(odd.map((x) => x.relPath)).toEqual(['m/Fate_stay night_ OST.jpg']);
+    // A single's title is not looked up as an album name.
+    const single = coverCandidates(
+      { title: 'Song', primaryDirRel: 'm', firstTrackRelPath: null, sharedDir: true, isSingle: true, trackRelPaths: ['m/x.mp3'] },
+      imgs({ m: ['m/Song.jpg'] }),
+    );
+    expect(single).toEqual([]);
+  });
+
   it('single alone in its folder: embedded first, then the folder cover', () => {
     const c = coverCandidates({ primaryDirRel: 's', firstTrackRelPath: 's/x.mp3', isSingle: true, trackRelPaths: ['s/x.mp3'] }, imgs({ s: ['s/cover.jpg'] }));
     expect(c.map((x) => x.kind)).toEqual([COVER_SRC_KIND.EMBEDDED, COVER_SRC_KIND.FOLDER]);

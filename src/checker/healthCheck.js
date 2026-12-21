@@ -214,14 +214,9 @@ export function runHealthCheck(data) {
       const noNo = tracks.filter((t) => t.trackNo == null);
       if (noNo.length) add(C.NO_TRACKNO, { path: albumPath(a), album: albumName(a), message: `${noNo.length} track(s) have no TRACKNUMBER.`, items: listed(noNo.map((t) => baseOfRel(t.relPath))) });
       const raw = new Set(tracks.map((t) => (t.subIndex === 0 ? fileByRel.get(t.relPath)?.tAlbum : t.album) || '').map((s) => s.trim()));
-      const years = new Set(tracks.map((t) => t.year).filter(Boolean));
-      if (raw.size > 1 || years.size > 1) {
-        add(C.ALBUM_FIELD_MIXED, {
-          path: albumPath(a),
-          album: albumName(a),
-          message: raw.size > 1 ? 'ALBUM is written in different ways.' : 'DATE differs between tracks.',
-          items: listed(raw.size > 1 ? [...raw] : [...years].map(String)),
-        });
+      // DATE may differ (compilations carry each source's year); only ALBUM spelling counts (S-TAG-1).
+      if (raw.size > 1) {
+        add(C.ALBUM_FIELD_MIXED, { path: albumPath(a), album: albumName(a), message: 'ALBUM is written in different ways.', items: listed([...raw]) });
       }
     }
     const garbled = tracks.filter((t) => [t.title, t.artist, t.album].some(looksGarbled));
@@ -302,10 +297,16 @@ export function runHealthCheck(data) {
 
   // ---- CUE (§8)
   for (const e of data.cueFileErrors) add(C.CUE_MISSING_FILE, { path: e.relPath, message: e.message });
+  // Only what looks like a whole-disc image: the folder's only audio file, titled like the album or untitled.
+  // Long single tracks (drama CDs, DJ mixes, ambient BGM) have their own TITLE.
+  const audioPerDir = new Map();
+  for (const f of audio) audioPerDir.set(dirOfRel(f.relPath), (audioPerDir.get(dirOfRel(f.relPath)) || 0) + 1);
   for (const t of wholeFiles) {
     if (t.cueSheetId != null) continue;
     const f = fileByRel.get(t.relPath);
-    if (f?.durationSec >= CUE_IMAGE_MIN_SEC) {
+    if (!f || audioPerDir.get(dirOfRel(t.relPath)) !== 1) continue;
+    const imageLike = !f.tTitle || (f.tAlbum && normalizeText(f.tTitle) === normalizeText(f.tAlbum));
+    if (imageLike && f.durationSec >= CUE_IMAGE_MIN_SEC) {
       add(C.CUE_ORPHAN_AUDIO, { path: t.relPath, message: `${Math.round(f.durationSec / 60)} min audio file without a CUE sheet.` });
     }
   }

@@ -167,6 +167,5 @@ export const UNKNOWN_DURATION_TEXT = '--:--';
 export const SESSION_STATE = Object.freeze({
   ALBUM_SORT: 'albums.sort',
   TRACK_SORT: 'tracks.sort',
-  HEALTH_LIBRARY: 'health.library',
   HEALTH_OPEN: 'health.open',
 });

@@ -11,14 +11,14 @@ import { useUiStore } from '../stores/uiStore.js';
 import HealthGroup from '../components/HealthGroup.jsx';
 
 // Library Health: warnings of docs/library-standard.md for one library (read-only).
-export default function HealthView() {
-  const libraries = useLibraryStore((s) => s.libraries);
+// Opened from that library's Scan Report (params.libraryId).
+export default function HealthView({ params }) {
+  const lib = useLibraryStore((s) => s.libraries.find((l) => l.id === params.libraryId));
   const version = useLibraryStore((s) => s.dataVersion);
   const toast = useUiStore((s) => s.toast);
-  const [picked, setPicked] = useSessionState(SESSION_STATE.HEALTH_LIBRARY, null);
   const [openCodes, setOpenCodes] = useSessionState(SESSION_STATE.HEALTH_OPEN, []);
   const [nonce, setNonce] = useState(0);
-  const libraryId = libraries.some((l) => l.id === picked) ? picked : libraries[0]?.id ?? null;
+  const libraryId = lib ? lib.id : null;
   const { data, error, loading, current } = useFetch(CH.HEALTH_CHECK, { libraryId }, [libraryId, version, nonce]);
   const scrollRef = useRef(null);
   useScrollMemory(scrollRef, { part: String(libraryId), ready: current && !!data });
@@ -39,21 +39,12 @@ export default function HealthView() {
       .then((r) => r.path && toast('info', `Saved ${r.path}`))
       .catch((e) => toast('error', e.message));
 
-  if (!libraryId) return <div className="view view-empty">Add a library to check it.</div>;
+  if (!libraryId) return <div className="view view-empty">This library no longer exists.</div>;
   const total = data?.findings.length ?? 0;
   return (
     <div className="view health-view" ref={scrollRef}>
       <div className="view-header">
-        <h1 className="view-title">Library Health</h1>
-        {libraries.length > 1 && (
-          <select className="health-library" value={libraryId} onChange={(e) => setPicked(Number(e.target.value))}>
-            {libraries.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        )}
+        <h1 className="view-title">Library Health - {lib.name}</h1>
         <div className="health-actions">
           <button className="btn" onClick={() => setNonce(nonce + 1)} disabled={loading}>
             Check Again

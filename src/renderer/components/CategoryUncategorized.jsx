@@ -4,6 +4,7 @@ import './CategoryNode.css';
 import { DND_MIME, UNCATEGORIZED } from '../../shared/constants/index.js';
 import { useCategoryStore } from '../stores/categoryStore.js';
 import { assignAlbums } from '../actions/categoryActions.js';
+import { afterDrag } from '../util/dragSession.js';
 import IconInbox from '../icons/IconInbox.jsx';
 
 // Virtual "Uncategorized" node pinned above the tree (FR-94d). Dropping albums here
@@ -28,7 +29,10 @@ export default function CategoryUncategorized({ count }) {
         e.preventDefault();
         setHot(false);
         const ids = e.dataTransfer.getData(DND_MIME.ALBUMS);
-        if (ids) assignAlbums(JSON.parse(ids), null);
+        if (ids) {
+          const list = JSON.parse(ids);
+          afterDrag(() => assignAlbums(list, null));
+        }
       }}
     >
       <span className="category-node-toggle category-node-toggle--empty" />

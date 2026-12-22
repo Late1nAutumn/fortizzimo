@@ -1,11 +1,13 @@
 import './AlbumsView.css';
 import { CH } from '../../shared/channels.js';
-import { ALBUM_SORT, SORT_DIR, SETTING, SESSION_STATE } from '../../shared/constants/index.js';
+import { ALBUM_LAYOUT, ALBUM_SORT, SORT_DIR, SETTING, SESSION_STATE } from '../../shared/constants/index.js';
 import { invoke } from '../api/fz.js';
 import { useFetch } from '../hooks/useFetch.js';
 import { useSessionState } from '../hooks/useSessionState.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import AlbumGrid from '../components/AlbumGrid.jsx';
+import AlbumList from '../components/AlbumList.jsx';
+import AlbumLayoutToggle from '../components/AlbumLayoutToggle.jsx';
 
 const SORT_OPTIONS = Object.freeze([
   { value: ALBUM_SORT.ARTIST, label: 'Artist' },
@@ -17,6 +19,7 @@ const SORT_OPTIONS = Object.freeze([
 export default function AlbumsView() {
   const version = useLibraryStore((s) => s.dataVersion);
   const filter = useLibraryStore((s) => s.libraryFilter);
+  const layout = useLibraryStore((s) => s.albumLayout);
   const [sort, setSort] = useSessionState(SESSION_STATE.ALBUM_SORT, ALBUM_SORT.ARTIST);
   const dir = sort === ALBUM_SORT.ADDED ? SORT_DIR.DESC : SORT_DIR.ASC;
   const { data } = useFetch(CH.BROWSE_ALBUMS, { libraryId: filter, sort, dir }, [version, filter, sort]);
@@ -40,7 +43,9 @@ export default function AlbumsView() {
           </option>
         ))}
       </select>
+      <AlbumLayoutToggle />
     </div>
   );
-  return <AlbumGrid albums={albums} header={header} scrollResetKey={`${filter}:${sort}`} />;
+  const List = layout === ALBUM_LAYOUT.LIST ? AlbumList : AlbumGrid;
+  return <List albums={albums} header={header} scrollResetKey={`${filter}:${sort}`} />;
 }

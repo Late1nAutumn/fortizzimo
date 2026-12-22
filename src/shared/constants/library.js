@@ -116,6 +116,8 @@ export const THUMB_SIZES = Object.freeze([320, 512]);
 export const THUMB_SMALL = 320;
 export const THUMB_LARGE = 512;
 export const THUMB_WEBP_QUALITY = 78;
+// Bump when thumbnails must be rebuilt from their sources (2: EXIF orientation applied).
+export const THUMB_VERSION = 2;
 
 export const REMAP_SAMPLE_SIZE = 30;
 export const REMAP_VERIFY_RATIO = 0.8;

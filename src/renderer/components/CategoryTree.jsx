@@ -28,7 +28,8 @@ export default function CategoryTree() {
           <IconPlus size={14} />
         </button>
       </div>
-      <CategoryUncategorized count={tree.uncategorized} />
+      {/* Hidden while empty; Remove from Category stays in the album menu. */}
+      {tree.uncategorized > 0 && <CategoryUncategorized count={tree.uncategorized} />}
       <div
         ref={bodyRef}
         className={clsx('category-tree-body', hot && 'category-tree-body--drop')}

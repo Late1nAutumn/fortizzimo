@@ -5,10 +5,11 @@ import { formatDuration } from '../util/format.js';
 import IconPlay from '../icons/IconPlay.jsx';
 import IconShuffle from '../icons/IconShuffle.jsx';
 import IconQueue from '../icons/IconQueue.jsx';
+import AlbumLayoutToggle from './AlbumLayoutToggle.jsx';
 
 const MODES = Object.freeze([
-  { value: CATEGORY_VIEW_MODE.TRACKS, label: 'Tracks' },
   { value: CATEGORY_VIEW_MODE.ALBUMS, label: 'Albums' },
+  { value: CATEGORY_VIEW_MODE.TRACKS, label: 'Tracks' },
 ]);
 
 // Breadcrumb, totals, play actions and the Tracks / Albums switch (FR-94f).
@@ -46,6 +47,7 @@ export default function CategoryHeader({ path, albumCount, tracks, mode, onMode,
             </button>
           ))}
         </div>
+        {mode === CATEGORY_VIEW_MODE.ALBUMS && <AlbumLayoutToggle />}
       </div>
       {hint && <div className="category-header-hint muted">{hint}</div>}
     </div>

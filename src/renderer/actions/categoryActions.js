@@ -7,6 +7,7 @@ import { categories, useCategoryStore } from '../stores/categoryStore.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import { useUiStore } from '../stores/uiStore.js';
 import { queue } from '../stores/queueStore.js';
+import { afterDrag } from '../util/dragSession.js';
 
 const ui = () => useUiStore.getState();
 const cats = () => useCategoryStore.getState();
@@ -98,13 +99,14 @@ export function dropCategory(id, target, zone) {
 }
 
 /** Handle a drop on a node (or on the Uncategorized row / empty tree area). */
+// dataTransfer is only readable during the drop event; the change itself waits for dragend.
 export function handleDrop(e, target, zone) {
   const albums = e.dataTransfer.getData(DND_MIME.ALBUMS);
   if (albums) {
     const ids = JSON.parse(albums);
-    assignAlbums(ids, target ? target.id : null);
+    afterDrag(() => assignAlbums(ids, target ? target.id : null));
     return;
   }
   const cat = e.dataTransfer.getData(DND_MIME.CATEGORY);
-  if (cat) dropCategory(Number(cat), target, zone);
+  if (cat) afterDrag(() => dropCategory(Number(cat), target, zone));
 }

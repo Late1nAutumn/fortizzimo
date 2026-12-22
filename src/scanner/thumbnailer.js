@@ -22,8 +22,10 @@ export function thumbRelPath(hash, size) {
  */
 export async function makeThumbs(srcBuf, dataDir, knownHash = null) {
   const hash = knownHash || hashBuffer(srcBuf);
-  const img = sharp(srcBuf, { failOn: 'none' });
+  // autoOrient: photos rotated in Explorer only carry an EXIF orientation tag; apply it.
+  const img = sharp(srcBuf, { failOn: 'none' }).autoOrient();
   const meta = await img.metadata();
+  const dims = meta.autoOrient || meta;
   const thumbs = {};
   await fs.mkdir(path.join(dataDir, 'covers', hash.slice(0, 2)), { recursive: true });
   for (const size of THUMB_SIZES) {
@@ -37,7 +39,7 @@ export async function makeThumbs(srcBuf, dataDir, knownHash = null) {
       .toFile(out);
     thumbs[size] = rel;
   }
-  return { hash, thumbs, width: meta.width ?? null, height: meta.height ?? null };
+  return { hash, thumbs, width: dims.width ?? null, height: dims.height ?? null };
 }
 
 export async function imageSize(absPath) {

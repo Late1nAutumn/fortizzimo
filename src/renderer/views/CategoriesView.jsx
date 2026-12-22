@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import './CategoriesView.css';
 import { CH } from '../../shared/channels.js';
-import { CATEGORY_VIEW_MODE, UNCATEGORIZED } from '../../shared/constants/index.js';
-import { pathOf } from '../../shared/categoryTree.js';
+import { ALBUM_LAYOUT, CATEGORY_VIEW_MODE, UNCATEGORIZED } from '../../shared/constants/index.js';
+import { childrenMap, pathOf } from '../../shared/categoryTree.js';
 import { useFetch } from '../hooks/useFetch.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import { useCategoryStore } from '../stores/categoryStore.js';
@@ -13,6 +13,7 @@ import CategoryTree from '../components/CategoryTree.jsx';
 import CategoryHeader from '../components/CategoryHeader.jsx';
 import TrackTable from '../components/TrackTable.jsx';
 import AlbumGrid from '../components/AlbumGrid.jsx';
+import AlbumList from '../components/AlbumList.jsx';
 
 const UNCATEGORIZED_HINT =
   'Albums that are not in any category. Drag albums onto a category (Ctrl / Shift + click to select several), or right-click and choose "Move to Category".';
@@ -21,7 +22,9 @@ const UNCATEGORIZED_HINT =
 export default function CategoriesView() {
   const dataVersion = useLibraryStore((s) => s.dataVersion);
   const filter = useLibraryStore((s) => s.libraryFilter);
-  const { tree, version, selectedId, load, select } = useCategoryStore();
+  const layout = useLibraryStore((s) => s.albumLayout);
+  const Albums = layout === ALBUM_LAYOUT.LIST ? AlbumList : AlbumGrid;
+  const { tree, loaded, version, selectedId, load, select } = useCategoryStore();
   const toast = useUiStore((s) => s.toast);
   const [modeOverride, setModeOverride] = useState(null);
   const [selection, setSelection] = useState({ ids: new Set(), anchor: null });
@@ -31,23 +34,39 @@ export default function CategoriesView() {
   }, [filter, dataVersion, version, load, toast]);
 
   const isUncat = selectedId === UNCATEGORIZED;
-  const known = isUncat || tree.nodes.some((n) => n.id === selectedId);
+  // Uncategorized is hidden while empty; then fall back to the first top-level category.
+  const uncatShown = tree.uncategorized > 0;
+  const known = isUncat ? uncatShown || !loaded : tree.nodes.some((n) => n.id === selectedId);
   useEffect(() => {
-    if (!known) select(UNCATEGORIZED);
-  }, [known, tree.nodes, select]);
+    if (!loaded || known) return;
+    const first = childrenMap(tree.nodes).get(null)?.[0];
+    const next = uncatShown || !first ? UNCATEGORIZED : first.id;
+    if (next !== selectedId) select(next);
+  }, [loaded, known, uncatShown, tree.nodes, selectedId, select]);
 
   const deps = [selectedId, filter, dataVersion, version];
   const payload = { categoryId: known ? selectedId : UNCATEGORIZED, libraryId: filter };
   const tracksRes = useFetch(CH.CATEGORY_TRACKS, payload, deps);
   const albumsRes = useFetch(CH.CATEGORY_ALBUMS, payload, deps);
   const tracks = tracksRes.data || [];
-  const albums = albumsRes.data || [];
+  const subtreeAlbums = albumsRes.data || [];
+  // The album grid shows this node's own albums; subcategories appear as cards, not flattened.
+  const albums = useMemo(
+    () => (isUncat ? subtreeAlbums : subtreeAlbums.filter((a) => a.categoryId === selectedId)),
+    [isUncat, subtreeAlbums, selectedId],
+  );
+  const folders = useMemo(() => {
+    if (isUncat) return null;
+    const kids = childrenMap(tree.nodes);
+    return (kids.get(selectedId) || []).map((node) => ({ node, subcategoryCount: (kids.get(node.id) || []).length }));
+  }, [isUncat, tree.nodes, selectedId]);
 
   useEffect(() => {
     setModeOverride(null);
     setSelection({ ids: new Set(), anchor: null });
   }, [selectedId]);
-  const mode = modeOverride || (isUncat ? CATEGORY_VIEW_MODE.ALBUMS : CATEGORY_VIEW_MODE.TRACKS);
+  // Every node opens on the album grid; Tracks is one click away (reset on node change).
+  const mode = modeOverride || CATEGORY_VIEW_MODE.ALBUMS;
 
   // Section headers per subcategory, labelled relative to the selected node.
   const sectionOf = useMemo(() => {
@@ -85,7 +104,7 @@ export default function CategoriesView() {
   const header = (
     <CategoryHeader
       path={path.length ? path : ['']}
-      albumCount={albums.length}
+      albumCount={subtreeAlbums.length}
       tracks={tracks}
       mode={mode}
       onMode={setModeOverride}
@@ -112,8 +131,9 @@ export default function CategoriesView() {
             scrollReady={tracksRes.current}
           />
         ) : (
-          <AlbumGrid
+          <Albums
             albums={albums}
+            folders={folders}
             header={header}
             selectedIds={selection.ids}
             onSelect={onSelect}

@@ -7,11 +7,12 @@ import { invoke, on } from '../api/fz.js';
 // (selection, expanded nodes, album multi-selection). Not persisted.
 export const useCategoryStore = create((set, get) => ({
   tree: { nodes: [], uncategorized: 0 },
+  loaded: false,
   version: 0,
   selectedId: UNCATEGORIZED,
   expanded: new Set(),
   async load(libraryId) {
-    set({ tree: await invoke(CH.CATEGORY_TREE, { libraryId }) });
+    set({ tree: await invoke(CH.CATEGORY_TREE, { libraryId }), loaded: true });
   },
   init() {
     on(EV.CATEGORY_CHANGED, () => set({ version: get().version + 1 }));

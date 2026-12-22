@@ -16,6 +16,7 @@ import {
   SCAN_RUNS_KEPT,
   COVER_SRC_KIND,
   DISC_DIR_RE,
+  THUMB_VERSION,
 } from '../shared/constants/index.js';
 import { dirOfRel, toRelKey, joinLibPath } from '../shared/pathUtil.js';
 import { escapeLike } from '../shared/textNormalize.js';
@@ -350,11 +351,12 @@ export async function coverPhase({ db, dataDir, lib, addError, progress = () => 
   const trackRows = db.prepare(
     'SELECT t.disc_no, f.rel_path FROM tracks t JOIN files f ON f.id = t.file_id WHERE t.album_id = ? ORDER BY t.sort_key',
   );
-  const findCover = db.prepare('SELECT id FROM covers WHERE hash = ?');
+  const findCover = db.prepare('SELECT id, thumb_version FROM covers WHERE hash = ?');
   const insCover = db.prepare(
-    `INSERT INTO covers (hash, thumb320_rel, thumb512_rel, src_kind, src_library_id, src_rel_path, width, height, created_at)
-     VALUES (?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO covers (hash, thumb320_rel, thumb512_rel, src_kind, src_library_id, src_rel_path, width, height, created_at, thumb_version)
+     VALUES (?,?,?,?,?,?,?,?,?,?)`,
   );
+  const refreshCover = db.prepare('UPDATE covers SET thumb320_rel = ?, thumb512_rel = ?, width = ?, height = ?, thumb_version = ? WHERE id = ?');
   const setCover = db.prepare('UPDATE albums SET cover_id = ?, cover_checked = 1 WHERE id = ?');
   const clearDiscs = db.prepare('DELETE FROM disc_covers WHERE album_id = ?');
   const insDisc = db.prepare('INSERT INTO disc_covers (album_id, disc_no, cover_id) VALUES (?,?,?)');
@@ -377,10 +379,21 @@ export async function coverPhase({ db, dataDir, lib, addError, progress = () => 
         const buf = await readCandidate(c);
         if (!buf) continue;
         const hash = hashBuffer(buf);
-        let coverId = coverCache.get(hash) ?? findCover.get(hash)?.id;
+        let coverId = coverCache.get(hash);
         if (coverId == null) {
-          const t = await makeThumbs(buf, dataDir, hash);
-          coverId = insCover.run(hash, t.thumbs[320], t.thumbs[512], c.kind, lib.id, c.relPath, t.width, t.height, Date.now()).lastInsertRowid;
+          const found = findCover.get(hash);
+          if (!found) {
+            const t = await makeThumbs(buf, dataDir, hash);
+            coverId = insCover.run(hash, t.thumbs[320], t.thumbs[512], c.kind, lib.id, c.relPath, t.width, t.height, Date.now(), THUMB_VERSION)
+              .lastInsertRowid;
+          } else {
+            coverId = found.id;
+            // Thumbnails from an older thumbnailer are rebuilt in place (same hash, same paths).
+            if (found.thumb_version < THUMB_VERSION) {
+              const t = await makeThumbs(buf, dataDir, hash);
+              refreshCover.run(t.thumbs[320], t.thumbs[512], t.width, t.height, THUMB_VERSION, coverId);
+            }
+          }
         }
         coverCache.set(hash, coverId);
         return { coverId, hash };

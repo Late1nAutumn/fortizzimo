@@ -66,6 +66,7 @@ export const SETTING = Object.freeze({
   PLAYER_POSITION_SEC: 'player.positionSec',
   PLAYER_SHUFFLE_ORDER: 'player.shuffleOrder',
   UI_ALBUM_SORT: 'ui.albumSort',
+  UI_ALBUM_LAYOUT: 'ui.albumLayout',
   UI_LIBRARY_FILTER: 'ui.libraryFilter',
   UI_THEME: 'ui.theme',
   UI_CJK_FONT: 'ui.cjkFont',
@@ -152,6 +153,15 @@ export const ALBUM_CARD_WIDTH = 180;
 export const ALBUM_CARD_EXTRA_HEIGHT = 74;
 export const ALBUM_GRID_GAP = 20;
 export const ALBUM_GRID_OVERSCAN = 3;
+// Albums / Categories: cover wall or one row per album (setting ui.albumLayout).
+export const ALBUM_LAYOUT = Object.freeze({
+  GRID: 'grid',
+  LIST: 'list',
+});
+export const DEFAULT_ALBUM_LAYOUT = ALBUM_LAYOUT.GRID;
+export const ALBUM_LIST_ROW_HEIGHT = 52;
+export const ALBUM_LIST_COVER_SIZE = 40;
+export const ALBUM_LIST_OVERSCAN = 8;
 export const TRACK_ROW_HEIGHT = 32;
 export const TRACK_SECTION_HEIGHT = 40;
 export const DISC_COVER_SIZE = 30;
@@ -159,6 +169,8 @@ export const ARTIST_ROW_HEIGHT = 40;
 export const TRACK_LIST_OVERSCAN = 10;
 export const TOAST_DURATION_MS = 4500;
 export const DOUBLE_CLICK_DELAY_MS = 250;
+// A drop's work waits for dragend (see renderer/util/dragSession.js); this caps the wait.
+export const DRAG_END_FALLBACK_MS = 500;
 export const QUEUE_ITEM_HEIGHT = 52;
 export const TOAST_MAX_VISIBLE = 4;
 export const UNKNOWN_DURATION_TEXT = '--:--';

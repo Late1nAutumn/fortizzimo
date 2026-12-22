@@ -1,0 +1,28 @@
+.category-card-cover {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius);
+  background: var(--bg-elev-2);
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.category-card-folder {
+  width: 62%;
+  height: 62%;
+}
+/* Sits in the folder body (y 6..20 of the 24-unit folder icon). */
+.category-card-mark {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 30%;
+  height: 30%;
+  transform: translate(-50%, -50%);
+}
+.category-card:hover .category-card-cover {
+  color: var(--text-dim);
+}
+.category-card--drop .category-card-cover {
+  box-shadow: 0 0 0 3px var(--accent);
+}

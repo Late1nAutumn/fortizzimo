@@ -1,0 +1,46 @@
+.scan-flowchart {
+  display: block;
+  width: 100%;
+  max-width: 1160px;
+  height: auto;
+}
+.flow-shape {
+  stroke-width: 1.2;
+}
+.flow-shape--step {
+  fill: var(--bg-elev-2);
+  stroke: var(--border);
+}
+.flow-shape--terminal {
+  fill: color-mix(in srgb, var(--accent) 22%, var(--bg-elev-2));
+  stroke: var(--accent);
+}
+.flow-shape--decision {
+  fill: var(--bg-elev);
+  stroke: var(--accent);
+}
+.flow-shape--outcome {
+  fill: transparent;
+  stroke: var(--text-faint);
+  stroke-dasharray: 4 3;
+}
+.flow-text {
+  fill: var(--text-dim);
+  font-size: 12px;
+}
+.flow-text-head {
+  fill: var(--text);
+  font-weight: 600;
+}
+.flow-edge {
+  fill: none;
+  stroke: var(--text-faint);
+  stroke-width: 1.2;
+}
+.flow-arrowhead {
+  fill: var(--text-faint);
+}
+.flow-edge-label {
+  fill: var(--text-faint);
+  font-size: 11px;
+}

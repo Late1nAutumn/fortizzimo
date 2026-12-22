@@ -14,7 +14,7 @@ const hasType = (e, t) => Array.from(e.dataTransfer.types).includes(t);
 // (assign) and dropped categories (before / inside / after).
 export default function CategoryNode({ node, depth, childrenOf }) {
   const selected = useCategoryStore((s) => s.selectedId === node.id);
-  const open = useCategoryStore((s) => s.expanded.has(node.id));
+  const open = useCategoryStore((s) => !s.collapsed.has(node.id));
   const select = useCategoryStore((s) => s.select);
   const toggle = useCategoryStore((s) => s.toggle);
   const [zone, setZone] = useState(null);

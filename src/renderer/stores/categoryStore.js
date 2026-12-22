@@ -4,13 +4,14 @@ import { UNCATEGORIZED } from '../../shared/constants/index.js';
 import { invoke, on } from '../api/fz.js';
 
 // Category tree for the current library filter, plus view state that survives navigation
-// (selection, expanded nodes, album multi-selection). Not persisted.
+// (selection, collapsed nodes, album multi-selection). Not persisted.
+// Nodes start expanded; only the ones the user folds are remembered.
 export const useCategoryStore = create((set, get) => ({
   tree: { nodes: [], uncategorized: 0 },
   loaded: false,
   version: 0,
   selectedId: UNCATEGORIZED,
-  expanded: new Set(),
+  collapsed: new Set(),
   async load(libraryId) {
     set({ tree: await invoke(CH.CATEGORY_TREE, { libraryId }), loaded: true });
   },
@@ -21,10 +22,16 @@ export const useCategoryStore = create((set, get) => ({
     set({ selectedId: id });
   },
   toggle(id, open) {
-    const next = new Set(get().expanded);
-    if (open ?? !next.has(id)) next.add(id);
-    else next.delete(id);
-    set({ expanded: next });
+    const next = new Set(get().collapsed);
+    if (open ?? next.has(id)) next.delete(id);
+    else next.add(id);
+    set({ collapsed: next });
+  },
+  expandAll() {
+    set({ collapsed: new Set() });
+  },
+  collapseAll() {
+    set({ collapsed: new Set(get().tree.nodes.map((n) => n.parentId).filter((id) => id != null)) });
   },
 }));
 

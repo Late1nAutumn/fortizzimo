@@ -132,6 +132,7 @@ export const VIEW = Object.freeze({
   SCAN_ERRORS: 'SCAN_ERRORS',
   HEALTH: 'HEALTH',
   SINGLES: 'SINGLES',
+  SCAN_RULES: 'SCAN_RULES',
 });
 
 export const MODAL = Object.freeze({
@@ -180,4 +181,5 @@ export const SESSION_STATE = Object.freeze({
   ALBUM_SORT: 'albums.sort',
   TRACK_SORT: 'tracks.sort',
   HEALTH_OPEN: 'health.open',
+  SCAN_RULES_TAB: 'scanRules.tab',
 });

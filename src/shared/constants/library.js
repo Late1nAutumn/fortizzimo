@@ -138,6 +138,7 @@ export const LIBRARY_ACTION_TIP = Object.freeze({
   EXCLUSIONS: 'Choose subfolders this library skips when scanning.',
   REMAP: "Point this library to its folder's new location after a drive letter change or a move. Playlists and categories are kept.",
   REPORT: 'Show files that could not be read, and other notes, from the last scan.',
+  RULES: 'How Fortizzimo reads folders, tags and covers: the full library standard to copy, and a flowchart of the scan.',
   HEALTH: 'Check this library against the library standard and list what does not comply.',
   REMOVE: 'Remove this library from Fortizzimo. Files on disk are not touched.',
 });

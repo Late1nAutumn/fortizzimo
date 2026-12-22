@@ -53,7 +53,7 @@ export default function Sidebar() {
         ))}
       </div>
       <div className="sidebar-section sidebar-bottom">
-        <SidebarItem label="Libraries" Icon={IconLibrary} active={cur.view === VIEW.LIBRARIES || cur.view === VIEW.SCAN_ERRORS || cur.view === VIEW.HEALTH} onClick={() => goRoot(VIEW.LIBRARIES)} />
+        <SidebarItem label="Libraries" Icon={IconLibrary} active={cur.view === VIEW.LIBRARIES || cur.view === VIEW.SCAN_ERRORS || cur.view === VIEW.HEALTH || cur.view === VIEW.SCAN_RULES} onClick={() => goRoot(VIEW.LIBRARIES)} />
         <SidebarItem label="Settings" Icon={IconSettings} active={cur.view === VIEW.SETTINGS} onClick={() => goRoot(VIEW.SETTINGS)} />
       </div>
     </nav>

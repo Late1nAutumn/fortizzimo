@@ -3,6 +3,7 @@
 export const CH = Object.freeze({
   APP_GET_INFO: 'app:getInfo',
   APP_OPEN_LOGS_DIR: 'app:openLogsDir',
+  APP_COPY_TEXT: 'app:copyText',
   APP_RESET_ALL: 'app:resetAll',
   WINDOW_SET_TITLEBAR_COLORS: 'window:setTitleBarColors',
   WINDOW_SET_THUMBNAIL_CLIP: 'window:setThumbnailClip',

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { app, dialog, shell } from 'electron';
+import { app, clipboard, dialog, shell } from 'electron';
 import {
   APP_NAME,
   LOG_SCOPE,
@@ -263,6 +263,7 @@ export function startApp(paths) {
     },
     [CH.APP_GET_INFO]: () => ({ version: app.getVersion(), appDir: paths.appDir, dataDir: paths.dataDir }),
     [CH.APP_OPEN_LOGS_DIR]: () => shell.openPath(logsDir()),
+    [CH.APP_COPY_TEXT]: ({ text }) => clipboard.writeText(str(text, 'text')),
     // FR-99e: wipe user data, then relaunch so no service keeps stale in-memory state.
     [CH.APP_RESET_ALL]: async ({ includeSettings }) => {
       if (scanController.isRunning()) {

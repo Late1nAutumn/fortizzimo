@@ -41,3 +41,7 @@
   color: var(--text);
   border-color: var(--accent);
 }
+.category-tree-head-actions {
+  display: flex;
+  gap: 2px;
+}

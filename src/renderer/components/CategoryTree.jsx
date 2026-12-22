@@ -8,12 +8,18 @@ import { handleDrop, newCategory } from '../actions/categoryActions.js';
 import CategoryNode from './CategoryNode.jsx';
 import CategoryUncategorized from './CategoryUncategorized.jsx';
 import IconPlus from '../icons/IconPlus.jsx';
+import IconExpandAll from '../icons/IconExpandAll.jsx';
+import IconCollapseAll from '../icons/IconCollapseAll.jsx';
+import { openMenu } from '../actions/menus.js';
 import { useScrollMemory } from '../hooks/useScrollMemory.js';
 
 // Left pane of the Categories view. Dropping a category on the empty area moves it to
 // the end of the top level.
 export default function CategoryTree() {
   const tree = useCategoryStore((s) => s.tree);
+  const expandAll = useCategoryStore((s) => s.expandAll);
+  const collapseAll = useCategoryStore((s) => s.collapseAll);
+  const nested = tree.nodes.some((n) => n.parentId != null);
   const kids = useMemo(() => childrenMap(tree.nodes), [tree.nodes]);
   const roots = kids.get(null) || [];
   const [hot, setHot] = useState(false);
@@ -24,9 +30,17 @@ export default function CategoryTree() {
     <aside className="category-tree" style={{ '--tree-width': `${CATEGORY_TREE_WIDTH}px` }}>
       <div className="category-tree-head">
         <span>Categories</span>
-        <button className="icon-btn" title="New Category" onClick={() => newCategory(null)}>
-          <IconPlus size={14} />
-        </button>
+        <div className="category-tree-head-actions">
+          <button className="icon-btn" title="Expand All" disabled={!nested} onClick={expandAll}>
+            <IconExpandAll size={14} />
+          </button>
+          <button className="icon-btn" title="Collapse All" disabled={!nested} onClick={collapseAll}>
+            <IconCollapseAll size={14} />
+          </button>
+          <button className="icon-btn" title="New Category" onClick={() => newCategory(null)}>
+            <IconPlus size={14} />
+          </button>
+        </div>
       </div>
       {/* Hidden while empty; Remove from Category stays in the album menu. */}
       {tree.uncategorized > 0 && <CategoryUncategorized count={tree.uncategorized} />}
@@ -39,6 +53,13 @@ export default function CategoryTree() {
           setHot(true);
         }}
         onDragLeave={() => setHot(false)}
+        onContextMenu={(e) =>
+          openMenu(e, [
+            { label: 'New Category...', onClick: () => newCategory(null) },
+            { label: 'Expand All', onClick: expandAll },
+            { label: 'Collapse All', onClick: collapseAll },
+          ])
+        }
         onDrop={(e) => {
           e.preventDefault();
           setHot(false);

@@ -24,6 +24,9 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 - 分类拖拽：drop 只读 dataTransfer，实际改动经 `afterDrag`（renderer/util/dragSession.js）等 dragend 后执行；否则刷新会在拖拽未结束时卸载源卡片，Windows 上之后所有拖拽变禁止符号直到重启（推断，未复现）。
 - 缩略图按 EXIF 方向转正（sharp `autoOrient`）。缩略图生成逻辑变了就提 `THUMB_VERSION`：covers.thumb_version 低于它的，在封面阶段遇到时原地重建（同 hash 同路径）；配合迁移把 cover_checked 置 0。
 - 专辑网格/列表：设置 `ui.albumLayout`（libraryStore.albumLayout），Albums 页和 Categories 专辑模式共用。卡片和列表行的点击/多选/拖拽/右键统一在 `useAlbumItem`、`useCategoryItem`，改交互只改 hook。Uncategorized 为空时隐藏，选中的回退到第一个顶层分类。
+- 版本号：发布版本在 `build/version.json` 的 `next`，`npm run dist`（scripts/dist.js）用它打包（electron-builder `-c.extraMetadata.version`），成功后第三位 +1。`package.json` 的 version 固定 1.0.0，不随打包变（用户定：与 package 分离）。
+- 分类树默认全展开：store 只记 `collapsed`；表头有全部展开/折叠按钮，树空白处右键也有。
+- Scan Rules 页（Libraries 标题栏进入）：规则文本是 `docs/library-standard.md?raw` 打包进来，不另存副本；流程图和 Mermaid 文本都由 `renderer/content/scanFlow.js` 生成。**改扫描逻辑（scanCore / coverPicker / trackBuilder / albumGrouper）时同步改 scanFlow.js**。复制走主进程 `CH.APP_COPY_TEXT`（electron clipboard）。
 - 播放列表/队列存稳定键 `(library_id, rel_key, sub_index)`，查询时 JOIN；重映射只改 libraries 根字段。
 - 库移除=软删除（removed_at），按卷序列号+卷内相对路径恢复原 ID。
 - 盘符识别：卷序列号+容量；同程序卷的库用 `app_volume` 模式。

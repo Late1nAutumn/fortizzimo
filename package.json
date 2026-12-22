@@ -1,7 +1,7 @@
 {
   "name": "fortizzimo",
   "productName": "Fortizzimo",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Portable local music player and library organizer",
   "type": "module",
   "main": "out/main/index.js",
@@ -11,7 +11,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "build:helper": "node scripts/build-helper.js",
-    "dist": "npm run build:helper && node scripts/verify-vendor.js && electron-vite build && electron-builder --win nsis",
+    "dist": "node scripts/dist.js",
     "postinstall": "electron-builder install-app-deps",
     "test": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run",
     "test:unit": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run test/unit",

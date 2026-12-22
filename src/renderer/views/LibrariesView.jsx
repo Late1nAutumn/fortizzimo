@@ -36,6 +36,9 @@ export default function LibrariesView() {
         <button className="btn" title={LIBRARY_ACTION_TIP.RESCAN_ALL} disabled={running || !libraries.length} onClick={() => err(scan.start(null, SCAN_MODE.INCREMENTAL))}>
           <IconRefresh size={14} /> Rescan All
         </button>
+        <button className="btn" title={LIBRARY_ACTION_TIP.RULES} onClick={() => navigate(VIEW.SCAN_RULES)}>
+          Scan Rules
+        </button>
         <button className="btn" title={LIBRARY_ACTION_TIP.CHECK_DRIVES} onClick={() => err(invoke(CH.LIBRARY_REFRESH_STATUS).then(() => useLibraryStore.getState().load()))}>
           Check Drives
         </button>

@@ -1,0 +1,37 @@
+.scan-rules-tabs {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+.scan-rules-tab {
+  padding: 5px 12px;
+  border-radius: 4px;
+  color: var(--text-dim);
+}
+.scan-rules-tab:hover {
+  color: var(--text);
+}
+.scan-rules-tab--active {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.scan-rules-copy {
+  margin-left: auto;
+}
+.scan-rules-intro {
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+.scan-rules-text {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  font-family: var(--font-mono, Consolas, 'Cascadia Mono', monospace);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}

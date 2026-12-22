@@ -93,14 +93,6 @@ describe('health check (library standard)', () => {
     expect(hasDiscMarker('Physis [Disc 02]')).toBe(true);
     expect(hasDiscMarker('Disco Elysium')).toBe(false);
   });
-  it('reports video files per folder (S-GEN-5)', () => {
-    const data = lib({ albums: [] });
-    data.videoFiles = ['PV/a.mp4', 'PV/b.mp4', 'PV/LIVE/c.mp4'];
-    const r = runHealthCheck(data);
-    const v = r.findings.filter((f) => f.code === C.VIDEO_FILE);
-    expect(v.map((f) => [f.path, f.items])).toEqual([['PV', ['a.mp4', 'b.mp4']], ['PV/LIVE', ['c.mp4']]]);
-    expect(v[0].rule).toBe('S-GEN-5');
-  });
   it('treats one-track albums like singles in a shared folder (S-SGL-1, S-DIR-3)', () => {
     const r = runHealthCheck(
       lib({

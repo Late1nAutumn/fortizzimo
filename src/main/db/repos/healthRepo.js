@@ -1,4 +1,4 @@
-import { CUE_STATUS, SCAN_ERROR_STAGE, FILE_PARSE_STATUS } from '../../../shared/constants/index.js';
+import { CUE_STATUS, SCAN_ERROR_STAGE } from '../../../shared/constants/index.js';
 
 // Plain rows of one library for the Health check (src/checker/healthCheck.js).
 export function loadHealthData(db, libraryId, root) {
@@ -47,9 +47,5 @@ export function loadHealthData(db, libraryId, root) {
     )
     .all(SCAN_ERROR_STAGE.CUE_FILE_REF, libraryId)
     .map((r) => ({ relPath: r.rel_path, message: r.message }));
-  const videoFiles = db
-    .prepare('SELECT rel_path FROM files WHERE library_id = ? AND parse_status = ? ORDER BY rel_key')
-    .all(libraryId, FILE_PARSE_STATUS.VIDEO)
-    .map((r) => r.rel_path);
-  return { root, files, tracks, albums, cueFiles, cueFileErrors, videoFiles };
+  return { root, files, tracks, albums, cueFiles, cueFileErrors };
 }

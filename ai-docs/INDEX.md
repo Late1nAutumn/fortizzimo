@@ -20,6 +20,7 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 ## 关键决策（已定，不要重评）
 - mpv 用子进程 + 命名管道 JSON IPC，不用 libmpv：免 Electron ABI 原生模块，崩溃隔离。
 - CUE gapless：同文件相邻 CUE 曲目合并成一个 mpv 条目（runPlanner），切曲由 time-pos 逻辑完成；队列变化改 `file-local-options/end`。
+- 跳转防卡（机械硬盘）：mpv 把当前整文件读进内存（`MPV_CACHE_*_BYTES` 前后各 256 MiB）；`playerService.seek` 最新目标优先，不排队；SeekBar 松手后停在目标直到 mpv 报到附近位置。
 - 播放列表/队列存稳定键 `(library_id, rel_key, sub_index)`，查询时 JOIN；重映射只改 libraries 根字段。
 - 库移除=软删除（removed_at），按卷序列号+卷内相对路径恢复原 ID。
 - 盘符识别：卷序列号+容量；同程序卷的库用 `app_volume` 模式。
@@ -39,7 +40,7 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 - 专辑身份 = 专辑艺人+专辑名（不含路径）；同目录单元同名、艺人不一致记 Various Artists。不从目录名推断专辑名、不合并碟后缀专辑（docs/library-standard.md S-GEN-2、S-DISC-5）。
 - 单曲 = 只有无 ALBUM 的曲目（S-SGL-1，用户 2026-12-20 定；一曲专辑照样进专辑列表，regroup 不再按曲目数设 is_single）。体检里单曲和一曲专辑同等对待（共享目录不报 W-DIR-MULTI-ALBUM、不查曲号）。单曲：不进 Albums/Artists/Uncategorized，在 Singles 页；仍是 albums 行，所以可换封面、归分类。
 - 封面只认 cover/folder/front 标准名（`coverPicker.standardCovers`）；有 `AlbumArt*.jpg` 的目录其 Folder.jpg 视为 WMP 生成而忽略（Node 读不到隐藏属性）。兜底 S-COV-9（`soleImage`）：非共享目录（专辑根/碟目录/独占单曲目录）只有一张图时任意名都当封面，排在内嵌封面之后；不按名字/尺寸过滤——用户会按标准整理库，兜底宁宽，错误交给检查报告。改封面规则用迁移重置 `cover_checked`，不要提 SCAN_PARSER_VERSION（会重读全部标签）。碟封面存 `disc_covers`，与专辑封面相同则不存；孤儿封面清理要同时排除 disc_covers 引用。共享目录里的专辑另可用 `ALBUM` 同名图片（`albumNameImages`，排在曲名同名图片后），单曲不查这一级。
-- 视频不入库（S-GEN-5）：按内容判（music-metadata `format.hasVideo`），不按扩展名；mp4/wma 保留在 `AUDIO_EXTENSIONS`。视频文件行保留为 `parse_status='video'`（避免每次重读），track 构建只取 `ok`。要让已入库文件重读，用迁移把 `mtime_ms` 置 -1，不提 SCAN_PARSER_VERSION。
+- 视频不入库（S-GEN-5）：按内容判（music-metadata `format.hasVideo`），不按扩展名；mp4/wma 保留在 `AUDIO_EXTENSIONS`。视频文件行保留为 `parse_status='video'`（避免每次重读），track 构建只取 `ok`。要让已入库文件重读，用迁移把 `mtime_ms` 置 -1，不提 SCAN_PARSER_VERSION。视频文件不报健康警告（用户定）。
 - 检查规则只在 `src/checker/healthCheck.js`（纯函数，输入 `healthRepo.loadHealthData` 的行）；Health 页按需计算不落库。CLI `--check` 扫描到 `data/check-<pid>` 临时库再检查，入口在 `src/main/index.js`（单实例锁之前）。改扫描/检查规则须同步 `docs/library-standard.md`。
 - 主进程与渲染进程共用的纯函数放 `src/shared/`（如 `categoryTree.js`）。
 - 视图切换会卸载组件：要跨导航保留的状态用 `hooks/useSessionState`（会话内），滚动位置用 `hooks/useScrollMemory`（ViewHost 提供作用域，数据就绪后才恢复）。

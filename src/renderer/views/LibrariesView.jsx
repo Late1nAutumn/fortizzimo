@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import './LibrariesView.css';
 import { CH } from '../../shared/channels.js';
-import { MODAL, SCAN_MODE, VIEW } from '../../shared/constants/index.js';
+import { LIBRARY_ACTION_TIP, MODAL, SCAN_MODE, VIEW } from '../../shared/constants/index.js';
 import { invoke } from '../api/fz.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import { useScanStore, scan } from '../stores/scanStore.js';
@@ -33,13 +33,13 @@ export default function LibrariesView() {
     <div className="view" ref={scrollRef}>
       <div className="view-header">
         <h1 className="view-title">Libraries</h1>
-        <button className="btn" disabled={running || !libraries.length} onClick={() => err(scan.start(null, SCAN_MODE.INCREMENTAL))}>
+        <button className="btn" title={LIBRARY_ACTION_TIP.RESCAN_ALL} disabled={running || !libraries.length} onClick={() => err(scan.start(null, SCAN_MODE.INCREMENTAL))}>
           <IconRefresh size={14} /> Rescan All
         </button>
-        <button className="btn" onClick={() => err(invoke(CH.LIBRARY_REFRESH_STATUS).then(() => useLibraryStore.getState().load()))}>
+        <button className="btn" title={LIBRARY_ACTION_TIP.CHECK_DRIVES} onClick={() => err(invoke(CH.LIBRARY_REFRESH_STATUS).then(() => useLibraryStore.getState().load()))}>
           Check Drives
         </button>
-        <button className="btn btn--primary" onClick={() => err(addLibrary())}>
+        <button className="btn btn--primary" title={LIBRARY_ACTION_TIP.ADD} onClick={() => err(addLibrary())}>
           <IconPlus size={14} /> Add Library
         </button>
       </div>

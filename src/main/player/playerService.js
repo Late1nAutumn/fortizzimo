@@ -465,7 +465,27 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
     return loadAt(pv);
   }
 
+  // Latest-wins: while one seek runs, later requests only replace the pending target,
+  // so rapid clicks on the bar never queue up a chain of seeks.
+  let seekRunning = false;
+  let seekTarget = null;
   async function seek(rel) {
+    seekTarget = rel;
+    if (seekRunning) return;
+    seekRunning = true;
+    try {
+      while (seekTarget != null) {
+        const next = seekTarget;
+        seekTarget = null;
+        await seekNow(next);
+      }
+    } finally {
+      seekRunning = false;
+      seekTarget = null;
+    }
+  }
+
+  async function seekNow(rel) {
     const idx = queue.getCurrentIndex();
     if (!loaded) {
       positionSec = Math.max(0, rel);

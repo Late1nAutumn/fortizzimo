@@ -7,6 +7,9 @@ import {
   MPV_PIPE_PREFIX,
   MPV_CONNECT_TIMEOUT_MS,
   MPV_RESTART_MAX_PER_MINUTE,
+  MPV_READAHEAD_SECS,
+  MPV_CACHE_FORWARD_BYTES,
+  MPV_CACHE_BACK_BYTES,
 } from '../../shared/constants/index.js';
 import { AppError } from '../errors.js';
 
@@ -16,7 +19,9 @@ const MINUTE_MS = 60000;
 const MPV_ARGS = Object.freeze([
   '--idle=yes', '--no-config', '--no-terminal', '--vid=no', '--audio-display=no', '--audio-file-auto=no',
   '--cover-art-auto=no', '--sub-auto=no', '--load-scripts=no', '--osc=no', '--ytdl=no', '--hr-seek=yes',
-  '--gapless-audio=weak', '--prefetch-playlist=yes', '--keep-open=no', '--cache=yes', '--demuxer-readahead-secs=10',
+  '--gapless-audio=weak', '--prefetch-playlist=yes', '--keep-open=no', '--cache=yes',
+  `--demuxer-readahead-secs=${MPV_READAHEAD_SECS}`, `--demuxer-max-bytes=${MPV_CACHE_FORWARD_BYTES}`,
+  `--demuxer-max-back-bytes=${MPV_CACHE_BACK_BYTES}`, '--demuxer-seekable-cache=yes',
   '--volume-max=100', '--save-position-on-quit=no', '--resume-playback=no', '--force-window=no', '--input-default-bindings=no',
 ]);
 

@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import './LibraryCard.css';
-import { LIBRARY_STATUS, REMAP_HINT, ROOT_MODE, SCAN_MODE } from '../../shared/constants/index.js';
+import { LIBRARY_ACTION_TIP, LIBRARY_STATUS, REMAP_HINT, ROOT_MODE, SCAN_MODE } from '../../shared/constants/index.js';
 import { formatDate } from '../util/format.js';
 import IconLibrary from '../icons/IconLibrary.jsx';
 import IconOffline from '../icons/IconOffline.jsx';
@@ -37,22 +37,22 @@ export default function LibraryCard({ library: l, scanning, onScan, onExclusions
         </div>
         {offline && l.remapHint && <div className="library-card-hint">{HINT_TEXT[l.remapHint]}</div>}
         <div className="library-card-actions">
-          <button className="btn" disabled={offline || scanning} onClick={() => onScan(SCAN_MODE.INCREMENTAL)}>
+          <button className="btn" disabled={offline || scanning} onClick={() => onScan(SCAN_MODE.INCREMENTAL)} title={LIBRARY_ACTION_TIP.SCAN}>
             Scan
           </button>
-          <button className="btn" disabled={offline || scanning} onClick={() => onScan(SCAN_MODE.FULL)} title="Re-read tags of every file">
+          <button className="btn" disabled={offline || scanning} onClick={() => onScan(SCAN_MODE.FULL)} title={LIBRARY_ACTION_TIP.FULL_RESCAN}>
             Full Rescan
           </button>
-          <button className="btn" onClick={onExclusions}>
+          <button className="btn" onClick={onExclusions} title={LIBRARY_ACTION_TIP.EXCLUSIONS}>
             Excluded Folders
           </button>
-          <button className={clsx('btn', offline && 'btn--primary')} onClick={onRemap}>
+          <button className={clsx('btn', offline && 'btn--primary')} onClick={onRemap} title={LIBRARY_ACTION_TIP.REMAP}>
             Remap Path
           </button>
-          <button className="btn" onClick={onErrors}>
+          <button className="btn" onClick={onErrors} title={LIBRARY_ACTION_TIP.REPORT}>
             Scan Report
           </button>
-          <button className="btn btn--danger" onClick={onRemove}>
+          <button className="btn btn--danger" onClick={onRemove} title={LIBRARY_ACTION_TIP.REMOVE}>
             Remove
           </button>
         </div>

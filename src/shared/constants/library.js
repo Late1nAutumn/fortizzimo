@@ -125,3 +125,16 @@ export const DRIVE_CHANGE_DEBOUNCE_MS = 1500;
 export const OFFLINE_POLL_FALLBACK_MS = 10000;
 
 export const LONG_PATH_THRESHOLD = 240;
+
+/** Tooltips for the buttons on the Libraries page. */
+export const LIBRARY_ACTION_TIP = Object.freeze({
+  RESCAN_ALL: 'Scan every online library for new, changed or removed files. Unchanged files are not re-read.',
+  CHECK_DRIVES: "Check whether each library's drive is connected, and update its Online / Offline status. No files are scanned.",
+  ADD: 'Add a music folder. You choose folders to exclude before the first scan. Files are only read, never changed.',
+  SCAN: 'Scan this library for new, changed or removed files. Unchanged files are not re-read.',
+  FULL_RESCAN: 'Re-read the tags and covers of every file in this library. Slower; use after editing tags with another program.',
+  EXCLUSIONS: 'Choose subfolders this library skips when scanning.',
+  REMAP: "Point this library to its folder's new location after a drive letter change or a move. Playlists and categories are kept.",
+  REPORT: 'Show files that could not be read, and other notes, from the last scan.',
+  REMOVE: 'Remove this library from Fortizzimo. Files on disk are not touched.',
+});

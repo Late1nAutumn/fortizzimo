@@ -22,7 +22,6 @@ export const HEALTH_CODE = Object.freeze({
   COVER_SMALL: 'W-COVER-SMALL',
   CUE_MISSING_FILE: 'W-CUE-MISSING-FILE',
   CUE_ORPHAN_AUDIO: 'W-CUE-ORPHAN-AUDIO',
-  VIDEO_FILE: 'W-VIDEO-FILE',
 });
 
 // Rule each warning points to, and a short title for the report / Health page.
@@ -46,7 +45,6 @@ export const HEALTH_CODE_INFO = Object.freeze({
   'W-COVER-SMALL': { rule: 'S-COV-3', title: 'Cover too small' },
   'W-CUE-MISSING-FILE': { rule: 'S-CUE-2', title: 'CUE points to a missing file' },
   'W-CUE-ORPHAN-AUDIO': { rule: 'S-CUE-1', title: 'Long audio file without CUE' },
-  'W-VIDEO-FILE': { rule: 'S-GEN-5', title: 'Video files in the library' },
 });
 
 export const HEALTH_ACTION = Object.freeze({

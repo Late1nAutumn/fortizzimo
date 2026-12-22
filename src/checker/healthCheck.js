@@ -311,16 +311,6 @@ export function runHealthCheck(data) {
     }
   }
 
-  // ---- video files (S-GEN-5): skipped by the scanner, reported per folder
-  for (const [dir, list] of groupBy(data.videoFiles || [], dirOfRel)) {
-    add(C.VIDEO_FILE, {
-      path: dir,
-      message: `${list.length} video file(s) ignored by the scanner.`,
-      items: listed(list.map(baseOfRel)),
-      suggestion: { action: HEALTH_ACTION.MANUAL, detail: 'Move the videos out of the music library.' },
-    });
-  }
-
   findings.sort((x, y) => (x.code < y.code ? -1 : x.code > y.code ? 1 : x.path.localeCompare(y.path)));
   const summary = {};
   for (const f of findings) summary[f.code] = (summary[f.code] || 0) + 1;

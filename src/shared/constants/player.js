@@ -28,6 +28,12 @@ export const POSITION_PERSIST_INTERVAL_MS = 5000;
 export const RUN_BOUNDARY_EPSILON_SEC = 0.002;
 export const RUN_MAX_ITEMS = 999;
 export const END_FILE_GRACE_MS = 300;
+// Play on a sleeping drive: the old track is silenced if the file check takes longer than this.
+export const RESOLVE_STOP_OLD_MS = 300;
+// Waiting-for-drive hints: ring and pulse after the first delay, text after the second.
+export const WAIT_SHOW_MS = 300;
+export const WAIT_LONG_MS = 5000;
+export const WAIT_TEXT = 'Waiting for drive...';
 export const SKIP_ERROR_EVENTS_MAX = 20;
 
 export const MPV_PIPE_PREFIX = '\\\\.\\pipe\\fortizzimo-mpv-';

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import clsx from 'clsx';
 import './SeekBar.css';
 import { player } from '../stores/playerStore.js';
 import { formatDuration } from '../util/format.js';
@@ -8,7 +9,7 @@ import { SEEK_SETTLE_TIMEOUT_MS, SEEK_SETTLE_TOLERANCE_SEC } from '../../shared/
 // Pointer capture makes the release register even when the mouse leaves the bar.
 // After release the thumb holds the target until mpv reports a nearby position, so it never
 // snaps back to the old spot while the seek is still running.
-export default function SeekBar({ positionSec, durationSec, disabled }) {
+export default function SeekBar({ positionSec, durationSec, disabled, waiting }) {
   const [drag, setDrag] = useState(null);
   const [target, setTarget] = useState(null);
   const dragRef = useRef(null);
@@ -46,7 +47,7 @@ export default function SeekBar({ positionSec, durationSec, disabled }) {
     <div className="seek-bar">
       <span className="seek-bar-time">{formatDuration(pos)}</span>
       <input
-        className="seek-bar-range"
+        className={clsx('seek-bar-range', waiting && 'seek-bar-range--waiting')}
         type="range"
         min={0}
         max={dur || 1}

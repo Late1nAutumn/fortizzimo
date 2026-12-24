@@ -21,6 +21,7 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 - mpv 用子进程 + 命名管道 JSON IPC，不用 libmpv：免 Electron ABI 原生模块，崩溃隔离。
 - CUE gapless：同文件相邻 CUE 曲目合并成一个 mpv 条目（runPlanner），切曲由 time-pos 逻辑完成；队列变化改 `file-local-options/end`。
 - 跳转防卡（机械硬盘）：mpv 把当前整文件读进内存（`MPV_CACHE_*_BYTES` 前后各 256 MiB）；`playerService.seek` 最新目标优先，不排队；SeekBar 松手后停在目标直到 mpv 报到附近位置。
+- 等待读盘提示：`playerService.isWaiting()` 随播放状态推送 `waiting`。点歌先切界面再检查文件（`resolving`，期间的暂停/跳转先记下，加载时生效），`loading` 到 mpv `playback-restart` 为止，断流看 `core-idle`，暂停时跳转看 `seeking`。渲染端用 `useHeldFor` 延迟 300 ms / 5 s 显示。
 - 分类拖拽：drop 只读 dataTransfer，实际改动经 `afterDrag`（renderer/util/dragSession.js）等 dragend 后执行；否则刷新会在拖拽未结束时卸载源卡片，Windows 上之后所有拖拽变禁止符号直到重启（推断，未复现）。
 - 缩略图按 EXIF 方向转正（sharp `autoOrient`）。缩略图生成逻辑变了就提 `THUMB_VERSION`：covers.thumb_version 低于它的，在封面阶段遇到时原地重建（同 hash 同路径）；配合迁移把 cover_checked 置 0。
 - 专辑网格/列表：设置 `ui.albumLayout`（libraryStore.albumLayout），Albums 页和 Categories 专辑模式共用。卡片和列表行的点击/多选/拖拽/右键统一在 `useAlbumItem`、`useCategoryItem`，改交互只改 hook。Uncategorized 为空时隐藏，选中的回退到第一个顶层分类。
@@ -58,7 +59,7 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 - 代码/UI 文案英文；ai-docs 与对话中文。
 - 先说明理解与方案，批准后再写代码。
 - React 约定：CSS 走 className（运行时值用 CSS 变量）、常量在 `src/shared/constants/`、一个 JSX 文件一个渲染组件、弹窗 `ModalXxx`、图标 `IconXxx` SVG 组件、禁 emoji。
-- git：只 stage 不 commit，commit message 草稿写 `.git/COMMIT_DRAFT.md`。
+- git：自动 commit + push（项目 CLAUDE.md `git-mode: auto`）。
 
 ## 子文档（按需读）
 - pitfalls.md — 改 mpv 探测、helper 构建、CUE 解析、打包前读

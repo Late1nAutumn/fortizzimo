@@ -13,6 +13,7 @@ import {
   SKIP_ERROR_EVENTS_MAX,
   RUN_MAX_ITEMS,
   END_FILE_GRACE_MS,
+  RESOLVE_STOP_OLD_MS,
 } from '../../shared/constants/index.js';
 import { longPathPrefix } from '../../shared/pathUtil.js';
 import { describeQuality } from '../../shared/quality.js';
@@ -44,6 +45,21 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
   let lastTrackKey = null;
   let artworkDataUrl = null;
   let generation = 0; // bumps on every explicit load; stale async work checks it
+  // Waiting for data (a sleeping or slow drive). Each flag covers one phase; see isWaiting().
+  let resolving = false; // checking that the file exists, nothing sent to mpv yet
+  let holdPause = false; // the user paused while resolving
+  let loading = false; // loadfile sent, no sound yet
+  let ending = false; // the last entry ended, about to stop or continue
+  let coreIdle = false; // mpv produces no audio (also true while paused)
+  let seeking = false;
+  let mpvEntryId = null; // the entry mpv last started
+  let lastWaiting = false;
+
+  function isWaiting() {
+    if (resolving || loading) return true;
+    if (!loaded || ending) return false;
+    return seeking || (coreIdle && status === PLAYER_STATUS.PLAYING);
+  }
 
   // ---- item resolution
   function itemFor(queueIndex) {
@@ -209,8 +225,12 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
       status, currentIndex: q.currentIndex, track,
       positionSec, durationSec: track?.durationSec ?? null,
       volume, muted, repeat: q.repeat, shuffle: q.shuffle,
-      artworkDataUrl,
+      artworkDataUrl, waiting: isWaiting(),
     };
+  }
+
+  function pushWaiting() {
+    if (isWaiting() !== lastWaiting) push(true);
   }
 
   function push(force = false) {
@@ -218,6 +238,7 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
     if (!force && now - lastPush < POSITION_PUSH_INTERVAL_MS) return;
     lastPush = now;
     const s = getState();
+    lastWaiting = s.waiting;
     const key = s.track ? `${s.track.id}` : '';
     if (key !== lastTrackKey) {
       lastTrackKey = key;
@@ -234,34 +255,57 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
   // ---- loading
   let prefetching = false;
 
-  async function loadAt(idx, { relStart = 0, userInitiated = true } = {}) {
+  async function loadAt(idx, { relStart = 0, userInitiated = true, paused = false } = {}) {
     const gen = ++generation;
     prefetching = false;
-    const it = await findPlayable(idx, { userInitiated });
+    // Show the new track at once: checking the file can take seconds on a sleeping drive.
+    entries.clear();
+    prefetchEntryId = null;
+    curEntryId = null;
+    loaded = false;
+    loading = false;
+    ending = false;
+    resolving = true;
+    holdPause = paused;
+    setPlaying(idx);
+    positionSec = relStart;
+    status = paused ? PLAYER_STATUS.PAUSED : PLAYER_STATUS.PLAYING;
+    push(true);
+    // Do not let the old track play on under the new title.
+    const stopOld = setTimeout(() => mpv.command(['stop']).catch(() => {}), RESOLVE_STOP_OLD_MS);
+    let it;
+    try {
+      it = await findPlayable(idx, { userInitiated });
+    } finally {
+      clearTimeout(stopOld);
+    }
     if (gen !== generation) return;
     if (!it) {
       await stop();
       return;
     }
     const entry = buildEntry(it);
-    const startAbs = it.startSec + relStart;
-    entries.clear();
-    prefetchEntryId = null;
-    curEntryId = null;
+    // A seek while resolving moved positionSec; a skipped-to track starts from its beginning.
+    if (it.queueIndex !== idx) positionSec = 0;
     setPlaying(it.queueIndex);
-    positionSec = relStart;
+    resolving = false;
+    loading = true;
+    loaded = true;
     try {
-      await mpv.setProperty('pause', false);
+      const startAbs = it.startSec + positionSec;
+      await mpv.setProperty('pause', holdPause);
+      if (gen !== generation) return;
       const id = await loadfile(entry, 'replace', startAbs);
       if (gen !== generation) return;
       curEntryId = id;
-      loaded = true;
-      status = PLAYER_STATUS.PLAYING;
       prefetchNext();
     } catch (e) {
+      if (gen !== generation) return;
       log.error(`loadfile failed: ${e.message}`);
       toast('error', 'Playback engine unavailable');
       status = PLAYER_STATUS.STOPPED;
+      loaded = false;
+      loading = false;
     }
     push(true);
   }
@@ -333,6 +377,8 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
 
   // Current entry ended without mpv moving to a prefetched entry: continue or stop.
   function afterCurrentEnded(entry, id) {
+    ending = true;
+    loading = false;
     setTimeout(() => {
       if (curEntryId !== id) return; // the prefetched entry started meanwhile
       const lastIdx = entry.items[entry.items.length - 1].queueIndex;
@@ -346,7 +392,9 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
   mpv.on('event', async (msg) => {
     if (msg.event === 'start-file') {
       const id = msg.playlist_entry_id;
+      mpvEntryId = id;
       if (id != null && id === prefetchEntryId) {
+        ending = false;
         curEntryId = id;
         prefetchEntryId = null;
         const e = entries.get(id);
@@ -365,6 +413,11 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
       }
     } else if (msg.event === 'file-loaded') {
       prefetchNext();
+    } else if (msg.event === 'playback-restart') {
+      if (loading && mpvEntryId === curEntryId) {
+        loading = false;
+        pushWaiting();
+      }
     } else if (msg.event === 'end-file') {
       const id = msg.playlist_entry_id;
       const e = entries.get(id);
@@ -384,6 +437,9 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
   function stopState() {
     status = PLAYER_STATUS.STOPPED;
     loaded = false;
+    resolving = false;
+    loading = false;
+    ending = false;
     curEntryId = null;
     positionSec = 0;
     settings.set(SETTING.PLAYER_POSITION_SEC, 0);
@@ -412,14 +468,39 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
     }
   });
 
+  mpv.on('unavailable', () => {
+    loading = false;
+    seeking = false;
+    coreIdle = false;
+    pushWaiting();
+  });
+
+  mpv.observe('core-idle', (v) => {
+    coreIdle = !!v;
+    pushWaiting();
+  });
+  mpv.observe('seeking', (v) => {
+    seeking = !!v;
+    pushWaiting();
+  });
+
   queue.on('changed', ({ itemsChanged, replaced }) => {
     // A replace is always followed by an explicit play(); re-planning it would race that load.
-    if (itemsChanged && !replaced) replan();
+    if (!itemsChanged || replaced) return;
+    if (!resolving) {
+      replan();
+      return;
+    }
+    // Indexes may have shifted under the running file check: start it over.
+    const idx = queue.getCurrentIndex();
+    if (idx < 0) stop();
+    else loadAt(idx, { relStart: keyOf(idx) === playingKey ? positionSec : 0, userInitiated: false, paused: holdPause });
   });
 
   // ---- public API
   async function play(queueIndex) {
     if (queueIndex != null) return loadAt(queueIndex);
+    if (resolving) return setHold(false);
     if (loaded) {
       await mpv.setProperty('pause', false);
       return;
@@ -429,7 +510,15 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
     if (queue.length()) return loadAt(0);
   }
 
+  // Pause / resume pressed before mpv has the file: applied when it is loaded.
+  function setHold(paused) {
+    holdPause = paused;
+    status = paused ? PLAYER_STATUS.PAUSED : PLAYER_STATUS.PLAYING;
+    push(true);
+  }
+
   async function pause() {
+    if (resolving) return setHold(true);
     if (loaded) await mpv.setProperty('pause', true);
   }
 
@@ -492,6 +581,11 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
       push(true);
       return;
     }
+    if (loading) {
+      // mpv rejects a seek before the file is open: load again from the new position.
+      await loadAt(idx, { relStart: rel, userInitiated: false, paused: status === PLAYER_STATUS.PAUSED });
+      return;
+    }
     const it = itemFor(idx);
     if (!it || it.missing) return;
     const dur = it.durationSec ?? Infinity;
@@ -531,6 +625,7 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
     if (loaded) {
       // mpv restarted mid-playback: resume paused at the current position.
       loaded = false;
+      loading = false;
       status = PLAYER_STATUS.PAUSED;
       push(true);
     }
@@ -552,7 +647,7 @@ export function createPlayerService({ mpv, queue, browseRepo, libraryService, se
     async onLibraryGone(libraryId) {
       const idx = queue.getCurrentIndex();
       const it = itemFor(idx);
-      if (!loaded || (it && !it.missing && it.libraryId !== libraryId)) return;
+      if ((!loaded && !resolving) || (it && !it.missing && it.libraryId !== libraryId)) return;
       await stop();
       const nx = queue.nextIndex(idx, { userInitiated: true });
       if (nx != null && nx !== idx) await loadAt(nx, { userInitiated: false });

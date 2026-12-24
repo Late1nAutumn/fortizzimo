@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import clsx from 'clsx';
 import './PlayerBar.css';
-import { PLAYER_STATUS, REPEAT_MODE, VIEW } from '../../shared/constants/index.js';
+import { PLAYER_STATUS, REPEAT_MODE, VIEW, WAIT_LONG_MS, WAIT_SHOW_MS, WAIT_TEXT } from '../../shared/constants/index.js';
 import { usePlayerStore, player } from '../stores/playerStore.js';
 import { useUiStore } from '../stores/uiStore.js';
 import SeekBar from './SeekBar.jsx';
@@ -16,6 +16,7 @@ import IconRepeat from '../icons/IconRepeat.jsx';
 import IconRepeatOne from '../icons/IconRepeatOne.jsx';
 import IconShuffle from '../icons/IconShuffle.jsx';
 import QualityBadge from './QualityBadge.jsx';
+import { useHeldFor } from '../hooks/useHeldFor.js';
 import { useThumbnailClip } from '../hooks/useThumbnailClip.js';
 
 const NEXT_REPEAT = Object.freeze({
@@ -35,6 +36,9 @@ export default function PlayerBar() {
   const toast = useUiStore((st) => st.toast);
   const playing = s.status === PLAYER_STATUS.PLAYING;
   const t = s.track;
+  const waiting = useHeldFor(s.waiting, WAIT_SHOW_MS);
+  const waitingLong = useHeldFor(s.waiting, WAIT_LONG_MS);
+  const playTitle = playing ? 'Pause' : 'Play';
   const err = (p) => p.catch((e) => toast('error', e.message));
   const metaRef = useRef(null);
   useThumbnailClip(metaRef, `${t?.id ?? ''}|${t?.title ?? ''}|${t?.artist ?? ''}|${t?.album ?? ''}`);
@@ -54,7 +58,7 @@ export default function PlayerBar() {
           <div className="player-bar-sub-row">
             <QualityBadge quality={t?.quality} />
             <div className="player-bar-sub ellipsis" title={t ? `${t.artist || ''} - ${t.album || ''}` : ''}>
-              {t ? [t.artist, t.album].filter(Boolean).join(' - ') : ''}
+              {waitingLong ? WAIT_TEXT : t ? [t.artist, t.album].filter(Boolean).join(' - ') : ''}
             </div>
           </div>
         </div>
@@ -67,7 +71,13 @@ export default function PlayerBar() {
           <button className="icon-btn" onClick={() => err(player.prev())} title="Previous">
             <IconPrev />
           </button>
-          <button className="player-bar-play" onClick={() => err(player.toggle())} title={playing ? 'Pause' : 'Play'}>
+          <button
+            className={clsx('player-bar-play', waiting && 'player-bar-play--waiting')}
+            onClick={() => err(player.toggle())}
+            title={waiting ? WAIT_TEXT : playTitle}
+            aria-label={playTitle}
+            aria-busy={waiting}
+          >
             {playing ? <IconPause size={18} /> : <IconPlay size={18} />}
           </button>
           <button className="icon-btn" onClick={() => err(player.next())} title="Next">
@@ -84,7 +94,7 @@ export default function PlayerBar() {
             {s.repeat === REPEAT_MODE.ONE ? <IconRepeatOne /> : <IconRepeat />}
           </button>
         </div>
-        <SeekBar positionSec={s.positionSec} durationSec={s.durationSec} disabled={!t} />
+        <SeekBar positionSec={s.positionSec} durationSec={s.durationSec} disabled={!t} waiting={waiting} />
       </div>
       <div className="player-bar-right">
         <VolumeControl volume={s.volume} muted={s.muted} />

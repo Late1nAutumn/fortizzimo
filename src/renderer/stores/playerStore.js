@@ -14,6 +14,7 @@ export const usePlayerStore = create((set) => ({
   repeat: REPEAT_MODE.OFF,
   shuffle: false,
   artworkDataUrl: null,
+  waiting: false,
   init() {
     on(EV.PLAYER_STATE, (s) => set((prev) => ({ ...s, artworkDataUrl: s.artworkDataUrl ?? prev.artworkDataUrl })));
     return invoke(CH.PLAYER_GET_STATE).then((s) => set(s));

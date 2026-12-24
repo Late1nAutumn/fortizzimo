@@ -32,6 +32,22 @@
   border-radius: 50%;
   background: var(--text);
 }
+/* Waiting for the drive: the played part pulses. @property makes the colour animatable. */
+@property --seek-fill {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+.seek-bar-range--waiting {
+  --seek-fill: var(--accent);
+  background: linear-gradient(to right, var(--seek-fill) var(--seek-pct), var(--bg-active) var(--seek-pct));
+  animation: seek-bar-wait-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes seek-bar-wait-pulse {
+  to {
+    --seek-fill: color-mix(in srgb, var(--accent) 30%, var(--bg-active));
+  }
+}
 .seek-bar-range:disabled {
   cursor: default;
   opacity: 0.5;

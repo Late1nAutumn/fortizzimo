@@ -61,6 +61,24 @@
 .player-bar-play:hover {
   background: #fff;
 }
+.player-bar-play--waiting {
+  position: relative;
+}
+.player-bar-play--waiting::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--bg-active);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: player-bar-wait-spin 0.9s linear infinite;
+}
+@keyframes player-bar-wait-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .player-bar-right {
   display: flex;
   justify-content: flex-end;

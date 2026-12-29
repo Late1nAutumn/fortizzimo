@@ -20,10 +20,11 @@ export default function IconPlaylist({
       aria-hidden="true"
       {...rest}
     >
-      <path d="M3 6h12" />
-      <path d="M3 12h12" />
-      <path d="M3 18h8" />
-      <path d="M17 18V8l4-1" />
+      <path d="M3 6h13" />
+      <path d="M3 12h9" />
+      <path d="M3 18h9" />
+      <path d="M21 15.5V6" />
+      <circle cx="18.5" cy="15.5" r="2.5" />
     </svg>
   );
 }

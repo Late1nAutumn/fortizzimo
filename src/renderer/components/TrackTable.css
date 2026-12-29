@@ -56,6 +56,18 @@
 .track-table-body {
   position: relative;
 }
+/* The box is drawn from runtime coordinates. */
+.track-table-marquee {
+  position: absolute;
+  z-index: 1;
+  left: var(--box-x);
+  top: var(--box-y);
+  width: var(--box-w);
+  height: var(--box-h);
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  pointer-events: none;
+}
 .tt-time {
   text-align: right;
 }

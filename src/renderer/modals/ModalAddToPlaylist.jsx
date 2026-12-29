@@ -2,6 +2,7 @@ import './ModalAddToPlaylist.css';
 import { MODAL } from '../../shared/constants/index.js';
 import { usePlaylistStore, playlists } from '../stores/playlistStore.js';
 import { useUiStore } from '../stores/uiStore.js';
+import { trackCount } from '../util/format.js';
 import ModalFrame from './ModalFrame.jsx';
 import IconPlaylist from '../icons/IconPlaylist.jsx';
 import IconPlus from '../icons/IconPlus.jsx';
@@ -15,7 +16,7 @@ export default function ModalAddToPlaylist({ payload, onClose }) {
   async function add(p) {
     try {
       const r = await playlists.add(p.id, payload);
-      toast('info', `Added ${r.added} track(s) to "${p.name}"`);
+      toast('info', `Added ${trackCount(r.added)} to "${p.name}"`);
       onClose();
     } catch (e) {
       toast('error', e.message);

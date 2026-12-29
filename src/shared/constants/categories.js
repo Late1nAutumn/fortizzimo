@@ -20,6 +20,7 @@ export const CATEGORY_DROP_EDGE_RATIO = 0.25;
 export const DND_MIME = Object.freeze({
   ALBUMS: 'application/x-fz-albums',
   CATEGORY: 'application/x-fz-category',
+  TRACKS: 'application/x-fz-tracks',
 });
 
 export const CATEGORY_NAME_MAX = 120;

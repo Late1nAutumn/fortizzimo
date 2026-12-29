@@ -1,0 +1,15 @@
+.drag-badge {
+  position: fixed;
+  top: -1000px;
+  left: 0;
+  max-width: 280px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -78,6 +78,7 @@ export default function QueuePanel() {
                 onRemove={() => queue.remove([i])}
                 onDragStart={() => setDragFrom(i)}
                 onDragOver={(e) => {
+                  if (dragFrom == null) return; // tracks and albums dragged from elsewhere
                   e.preventDefault();
                   setDragOver(i);
                 }}

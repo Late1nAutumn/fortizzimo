@@ -3,6 +3,7 @@ import { VIEW } from '../../shared/constants/index.js';
 import { playlists } from '../stores/playlistStore.js';
 import { queue } from '../stores/queueStore.js';
 import { useUiStore } from '../stores/uiStore.js';
+import { trackCount } from '../util/format.js';
 import ModalFrame from './ModalFrame.jsx';
 
 const TITLES = Object.freeze({ create: 'New Playlist', rename: 'Rename Playlist', fromQueue: 'Save Queue as Playlist' });
@@ -28,7 +29,7 @@ export default function ModalPlaylistName({ mode, id, name = '', payload = null,
         const r = await playlists.create(n);
         if (payload) {
           const a = await playlists.add(r.id, payload);
-          toast('info', `Added ${a.added} track(s) to "${n}"`);
+          toast('info', `Added ${trackCount(a.added)} to "${n}"`);
         } else {
           goRoot(VIEW.PLAYLIST, { id: r.id });
         }

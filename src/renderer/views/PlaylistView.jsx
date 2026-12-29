@@ -5,7 +5,8 @@ import { usePlaylistStore, playlists } from '../stores/playlistStore.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import { useUiStore } from '../stores/uiStore.js';
 import { queue } from '../stores/queueStore.js';
-import { formatDuration } from '../util/format.js';
+import { moveItems } from '../util/listSelection.js';
+import { formatDuration, trackCount } from '../util/format.js';
 import TrackTable from '../components/TrackTable.jsx';
 import IconPlay from '../icons/IconPlay.jsx';
 import IconEdit from '../icons/IconEdit.jsx';
@@ -32,10 +33,8 @@ export default function PlaylistView({ params }) {
   const total = entries.reduce((a, e) => a + (e.durationSec || 0), 0);
   const err = (p) => p.catch((e) => toast('error', e.message));
 
-  function reorder(from, to) {
-    const next = [...entries];
-    const [m] = next.splice(from, 1);
-    next.splice(to, 0, m);
+  function reorder(indexes, from, to) {
+    const next = moveItems(entries, indexes, from, to);
     setEntries(next);
     err(playlists.reorder(params.id, next.map((e) => e.entryId)));
   }
@@ -73,7 +72,7 @@ export default function PlaylistView({ params }) {
           <IconTrash size={14} /> Delete
         </button>
       </div>
-      {!entries.length && <div className="view-empty">This playlist is empty. Right-click albums or tracks and choose "Add to Playlist".</div>}
+      {!entries.length && <div className="view-empty">This playlist is empty. Drag tracks onto it in the sidebar, or right-click albums or tracks and choose "Add to Playlist".</div>}
     </div>
   );
 
@@ -85,8 +84,12 @@ export default function PlaylistView({ params }) {
       reorderable
       onReorder={reorder}
       onPlay={(i) => err(queue.replace({ playlistId: pl.id }, i))}
-      menuExtra={(t, i) => [
-        { label: 'Remove from Playlist', danger: true, onClick: () => err(playlists.removeEntries(pl.id, [entries[i].entryId])) },
+      menuExtra={(t, i, targets) => [
+        {
+          label: `Remove from Playlist${targets.length > 1 ? ` (${trackCount(targets.length)})` : ''}`,
+          danger: true,
+          onClick: () => err(playlists.removeEntries(pl.id, targets.map((n) => entries[n].entryId))),
+        },
       ]}
     />
   );

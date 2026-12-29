@@ -1,20 +1,23 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
 import './TrackTable.css';
-import { TRACK_ROW_HEIGHT, TRACK_SECTION_HEIGHT, TRACK_LIST_OVERSCAN } from '../../shared/constants/index.js';
+import { TRACK_ROW_HEIGHT, TRACK_SECTION_HEIGHT, TRACK_LIST_OVERSCAN, DND_MIME } from '../../shared/constants/index.js';
 import { useUiStore } from '../stores/uiStore.js';
 import { usePlayerStore } from '../stores/playerStore.js';
 import { queue } from '../stores/queueStore.js';
 import { trackMenu, openMenu } from '../actions/menus.js';
 import TrackRow from './TrackRow.jsx';
 import TrackSectionRow from './TrackSectionRow.jsx';
+import { useTrackSelection } from '../hooks/useTrackSelection.js';
+import { setDragBadge } from '../util/dragBadge.js';
+import { trackCount } from '../util/format.js';
 import { useScrollMemory } from '../hooks/useScrollMemory.js';
 
 /**
  * Virtualized track list (NFR-5).
- * props: tracks, columns {no, artist, album, format}, menuExtra(track, i) -> items,
- *        onPlay(i) override, reorderable + onReorder(from, to), header (scrolls with list),
+ * props: tracks, columns {no, artist, album, format}, menuExtra(track, i, targets) -> items (targets: selected indexes, or [i]),
+ *        onPlay(i) override, reorderable + onReorder(targets, from, to), header (scrolls with list),
  *        sectionOf(track) -> {key, label, sub} | null: inserts a header row whenever key changes
  *        (must be a stable function; not combined with reorderable)
  *        scrollPart / scrollReady / scrollResetKey: scroll position memory (see useScrollMemory)
@@ -28,7 +31,13 @@ export default function TrackTable({
   const toast = useUiStore((s) => s.toast);
   const currentId = usePlayerStore((s) => s.track?.id ?? null);
   const [dragFrom, setDragFrom] = useState(null);
+  const [dragged, setDragged] = useState([]); // indexes travelling with the drag
   const [dragOver, setDragOver] = useState(null);
+  const endDrag = () => {
+    setDragFrom(null);
+    setDragged([]);
+    setDragOver(null);
+  };
 
   const bodyRef = useRef(null);
   const [margin, setMargin] = useState(0);
@@ -48,12 +57,26 @@ export default function TrackTable({
     });
     return out;
   }, [tracks, sectionOf]);
+  const dragRow = dragFrom == null ? null : rows ? rows.findIndex((r) => r.i === dragFrom) : dragFrom;
   const v = useVirtualizer({
     count: rows ? rows.length : tracks.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (n) => (rows?.[n]?.section ? TRACK_SECTION_HEIGHT : TRACK_ROW_HEIGHT),
     overscan: TRACK_LIST_OVERSCAN,
     scrollMargin: margin,
+    // Keep the dragged row mounted while the list scrolls: removing a drag source mid-drag
+    // leaves dragging broken on Windows (see util/dragSession.js).
+    rangeExtractor: useCallback(
+      (range) => {
+        const out = defaultRangeExtractor(range);
+        return dragRow == null || out.includes(dragRow) ? out : [...out, dragRow].sort((a, b) => a - b);
+      },
+      [dragRow],
+    ),
+  });
+  const sel = useTrackSelection({
+    tracks, scrollRef, bodyRef, virtualizer: v, scrollMargin: margin, resetKey: `${scrollPart}|${scrollResetKey}`,
+    trackIndexOf: (n) => (rows ? (rows[n].i ?? null) : n),
   });
 
   const play = (i) => {
@@ -62,7 +85,7 @@ export default function TrackTable({
   };
 
   return (
-    <div className={clsx('track-table', className)} ref={scrollRef}>
+    <div className={clsx('track-table', className)} ref={scrollRef} {...sel.listHandlers}>
       {header}
       <div className={clsx('track-table-head', columns.album && 'track-table--album')}>
         <span className="tt-col tt-lead">{columns.no ? '#' : ''}</span>
@@ -81,6 +104,7 @@ export default function TrackTable({
           }
           const i = r.i;
           const t = tracks[i];
+          const targets = sel.targetsOf(i);
           return (
             <TrackRow
               key={row.key}
@@ -89,29 +113,45 @@ export default function TrackTable({
               offset={row.start - margin}
               columns={columns}
               playing={currentId != null && t.id === currentId}
-              dropTarget={reorderable && dragOver === i && dragFrom !== i}
-              draggable={reorderable}
+              selected={sel.isSelected(i)}
+              dropTarget={reorderable && dragOver === i && !dragged.includes(i)}
+              onClick={(e) => sel.clickRow(i, e)}
               onDoubleClick={() => play(i)}
               onPlay={() => play(i)}
-              onContextMenu={(e) => openMenu(e, trackMenu(t, { list: onPlay ? null : tracks, index: i, extra: menuExtra ? menuExtra(t, i) : [] }))}
-              onDragStart={() => setDragFrom(i)}
+              onContextMenu={(e) => {
+                if (!sel.isSelected(i)) sel.selectOnly(i);
+                openMenu(e, trackMenu(t, {
+                  list: onPlay ? null : tracks, index: i, selection: targets.map((n) => tracks[n]),
+                  extra: menuExtra ? menuExtra(t, i, targets) : [],
+                }));
+              }}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(DND_MIME.TRACKS, JSON.stringify(targets.map((n) => tracks[n].ref)));
+                e.dataTransfer.effectAllowed = 'copyMove';
+                setDragBadge(e, targets.length > 1 ? trackCount(targets.length) : t.title);
+                setDragFrom(i);
+                setDragged(targets);
+              }}
               onDragOver={(e) => {
-                if (!reorderable) return;
+                if (!reorderable || dragFrom == null) return;
                 e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
                 setDragOver(i);
               }}
               onDrop={() => {
-                if (reorderable && dragFrom != null && dragFrom !== i) onReorder(dragFrom, i);
-                setDragFrom(null);
+                if (reorderable && dragFrom != null && !dragged.includes(i)) onReorder(dragged, dragFrom, i);
                 setDragOver(null);
               }}
-              onDragEnd={() => {
-                setDragFrom(null);
-                setDragOver(null);
-              }}
+              onDragEnd={endDrag}
             />
           );
         })}
+        {sel.box && (
+          <div
+            className="track-table-marquee"
+            style={{ '--box-x': `${sel.box.x}px`, '--box-y': `${sel.box.y}px`, '--box-w': `${sel.box.w}px`, '--box-h': `${sel.box.h}px` }}
+          />
+        )}
       </div>
     </div>
   );

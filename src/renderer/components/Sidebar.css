@@ -27,6 +27,17 @@
   width: 22px;
   height: 22px;
 }
+/* Heading, list and the free space below it: dropping tracks here starts a new playlist. */
+.sidebar-playlist-zone {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--radius);
+}
+.sidebar-playlist-zone--drop {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
 .sidebar-playlists {
   flex: 1;
   overflow-y: auto;

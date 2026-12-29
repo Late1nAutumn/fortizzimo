@@ -172,6 +172,10 @@ export const TOAST_DURATION_MS = 4500;
 export const DOUBLE_CLICK_DELAY_MS = 250;
 // A drop's work waits for dragend (see renderer/util/dragSession.js); this caps the wait.
 export const DRAG_END_FALLBACK_MS = 500;
+// Box selection in track lists: start distance, auto-scroll zone at the edges, top speed per frame.
+export const MARQUEE_THRESHOLD_PX = 4;
+export const MARQUEE_SCROLL_EDGE_PX = 40;
+export const MARQUEE_SCROLL_MAX_PX = 18;
 export const QUEUE_ITEM_HEIGHT = 52;
 export const TOAST_MAX_VISIBLE = 4;
 export const UNKNOWN_DURATION_TEXT = '--:--';

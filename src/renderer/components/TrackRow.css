@@ -14,6 +14,10 @@
 .track-row:hover {
   background: var(--bg-hover);
 }
+.track-row--selected,
+.track-row--selected:hover {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
 .track-row--playing .tt-title {
   color: var(--accent);
   font-weight: 600;

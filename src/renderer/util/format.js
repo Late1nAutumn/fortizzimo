@@ -17,3 +17,7 @@ export function formatDate(ms) {
 export function thumbUrl(hash, size) {
   return hash ? `fzimg://thumb/${size}/${hash}` : null;
 }
+
+export function trackCount(n) {
+  return `${n} ${n === 1 ? 'track' : 'tracks'}`;
+}

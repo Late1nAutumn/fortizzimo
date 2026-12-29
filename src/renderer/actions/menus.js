@@ -2,6 +2,7 @@
 import { MODAL, VIEW } from '../../shared/constants/index.js';
 import { CH } from '../../shared/channels.js';
 import { invoke } from '../api/fz.js';
+import { trackCount } from '../util/format.js';
 import { queue } from '../stores/queueStore.js';
 import { useUiStore } from '../stores/uiStore.js';
 import { assignAlbums, deleteCategory, newCategory, playCategory, queueCategory, renameCategory } from './categoryActions.js';
@@ -12,8 +13,19 @@ function report(p) {
   p.catch((e) => ui().toast('error', e.message));
 }
 
-export function trackMenu(track, { list = null, index = 0, extra = [] } = {}) {
-  const refs = { refs: [track.ref] };
+// selection: the tracks the menu applies to (the multi-selection the row belongs to).
+export function trackMenu(track, { list = null, index = 0, selection = [track], extra = [] } = {}) {
+  const refs = { refs: selection.map((t) => t.ref) };
+  if (selection.length > 1) {
+    const n = ` (${trackCount(selection.length)})`;
+    return [
+      { label: `Play${n}`, onClick: () => report(queue.replace(refs, 0)) },
+      { label: `Play Next${n}`, onClick: () => report(queue.insertNext(refs)) },
+      { label: `Add to Queue${n}`, onClick: () => report(queue.append(refs)) },
+      { label: `Add to Playlist...${n}`, onClick: () => ui().openModal(MODAL.ADD_TO_PLAYLIST, { payload: refs }) },
+      ...extra,
+    ];
+  }
   return [
     {
       label: 'Play',

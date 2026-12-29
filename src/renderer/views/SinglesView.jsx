@@ -4,6 +4,7 @@ import { MODAL } from '../../shared/constants/index.js';
 import { useFetch } from '../hooks/useFetch.js';
 import { useLibraryStore } from '../stores/libraryStore.js';
 import { useUiStore } from '../stores/uiStore.js';
+import { trackCount } from '../util/format.js';
 import TrackTable from '../components/TrackTable.jsx';
 
 // Singles (library standard S-SGL-1/2): tracks without ALBUM.
@@ -20,9 +21,12 @@ export default function SinglesView() {
       <span className="muted">{tracks.length}</span>
     </div>
   );
-  const menuExtra = (t) => [
-    { label: 'Change Cover...', onClick: () => openModal(MODAL.CHANGE_COVER, { albumId: t.albumId, title: t.title }) },
-    { label: 'Move to Category...', onClick: () => openModal(MODAL.MOVE_TO_CATEGORY, { albumIds: [t.albumId] }) },
+  const menuExtra = (t, i, targets) => [
+    ...(targets.length > 1 ? [] : [{ label: 'Change Cover...', onClick: () => openModal(MODAL.CHANGE_COVER, { albumId: t.albumId, title: t.title }) }]),
+    {
+      label: `Move to Category...${targets.length > 1 ? ` (${trackCount(targets.length)})` : ''}`,
+      onClick: () => openModal(MODAL.MOVE_TO_CATEGORY, { albumIds: targets.map((n) => tracks[n].albumId) }),
+    },
   ];
   return <TrackTable tracks={tracks} columns={{ artist: true, album: true }} header={header} menuExtra={menuExtra} scrollResetKey={String(filter)} />;
 }

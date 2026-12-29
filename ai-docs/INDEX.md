@@ -23,6 +23,7 @@ Windows 便携本地音乐播放/整理器。Electron 45 + React 19（JS，非 T
 - 跳转防卡（机械硬盘）：mpv 把当前整文件读进内存（`MPV_CACHE_*_BYTES` 前后各 256 MiB）；`playerService.seek` 最新目标优先，不排队；SeekBar 松手后停在目标直到 mpv 报到附近位置。
 - 等待读盘提示：`playerService.isWaiting()` 随播放状态推送 `waiting`。点歌先切界面再检查文件（`resolving`，期间的暂停/跳转先记下，加载时生效），`loading` 到 mpv `playback-restart` 为止，断流看 `core-idle`，暂停时跳转看 `seeking`。渲染端用 `useHeldFor` 延迟 300 ms / 5 s 显示。
 - 分类拖拽：drop 只读 dataTransfer，实际改动经 `afterDrag`（renderer/util/dragSession.js）等 dragend 后执行；否则刷新会在拖拽未结束时卸载源卡片，Windows 上之后所有拖拽变禁止符号直到重启（推断，未复现）。
+- 歌曲列表多选/框选在 `useTrackSelection`（全部 TrackTable 共用），按 `trackKey` 记选中（歌单行用 entryId，允许重复曲目）。框选与拖拽按起点区分：歌名或已选中的行=拖拽，其余=框选。拖拽中的源行由 `rangeExtractor` 保持挂载，防止虚拟列表滚动卸载它。拖到侧边栏歌单=追加，拖到歌单区空白处=新建。
 - 缩略图按 EXIF 方向转正（sharp `autoOrient`）。缩略图生成逻辑变了就提 `THUMB_VERSION`：covers.thumb_version 低于它的，在封面阶段遇到时原地重建（同 hash 同路径）；配合迁移把 cover_checked 置 0。
 - 专辑网格/列表：设置 `ui.albumLayout`（libraryStore.albumLayout），Albums 页和 Categories 专辑模式共用。卡片和列表行的点击/多选/拖拽/右键统一在 `useAlbumItem`、`useCategoryItem`，改交互只改 hook。Uncategorized 为空时隐藏，选中的回退到第一个顶层分类。
 - 版本号：发布版本在 `build/version.json` 的 `next`，`npm run dist`（scripts/dist.js）用它打包（electron-builder `-c.extraMetadata.version`），成功后第三位 +1。`package.json` 的 version 固定 1.0.0，不随打包变（用户定：与 package 分离）。

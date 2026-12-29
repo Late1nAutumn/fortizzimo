@@ -21,6 +21,7 @@ export const DND_MIME = Object.freeze({
   ALBUMS: 'application/x-fz-albums',
   CATEGORY: 'application/x-fz-category',
   TRACKS: 'application/x-fz-tracks',
+  PLAYLIST: 'application/x-fz-playlist',
 });
 
 export const CATEGORY_NAME_MAX = 120;

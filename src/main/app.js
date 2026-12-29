@@ -433,6 +433,10 @@ export function startApp(paths) {
       playlistRepo.delete(int(id, 'id'));
       send(EV.PLAYLIST_CHANGED, { ids: [id] });
     },
+    [CH.PLAYLIST_SET_ORDER]: ({ ids }) => {
+      playlistRepo.setOrder(intList(ids || [], 'ids'));
+      send(EV.PLAYLIST_CHANGED, { ids: null });
+    },
     [CH.PLAYLIST_ENTRIES]: ({ id }) => playlistRepo.entries(int(id, 'id')),
     [CH.PLAYLIST_ADD]: (p) => {
       const rows = rowsFromPayload(p).map((r) => ({

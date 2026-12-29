@@ -42,6 +42,7 @@ export const CH = Object.freeze({
   PLAYLIST_CREATE: 'playlist:create',
   PLAYLIST_RENAME: 'playlist:rename',
   PLAYLIST_DELETE: 'playlist:delete',
+  PLAYLIST_SET_ORDER: 'playlist:setOrder',
   PLAYLIST_ENTRIES: 'playlist:entries',
   PLAYLIST_ADD: 'playlist:add',
   PLAYLIST_REMOVE_ENTRIES: 'playlist:removeEntries',

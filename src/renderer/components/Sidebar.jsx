@@ -4,6 +4,7 @@ import { VIEW, MODAL } from '../../shared/constants/index.js';
 import { useUiStore } from '../stores/uiStore.js';
 import { usePlaylistStore } from '../stores/playlistStore.js';
 import { useTracksDrop } from '../hooks/useTracksDrop.js';
+import { usePlaylistOrder } from '../hooks/usePlaylistOrder.js';
 import { newPlaylistWithTracks } from '../actions/playlistActions.js';
 import SidebarItem from './SidebarItem.jsx';
 import SidebarPlaylist from './SidebarPlaylist.jsx';
@@ -30,6 +31,7 @@ export default function Sidebar() {
   const openModal = useUiStore((s) => s.openModal);
   const playlists = usePlaylistStore((s) => s.playlists);
   const newDrop = useTracksDrop(newPlaylistWithTracks);
+  const order = usePlaylistOrder(playlists);
 
   return (
     <nav className="sidebar">
@@ -45,10 +47,17 @@ export default function Sidebar() {
             <IconPlus size={14} />
           </button>
         </div>
-        <div className="sidebar-section sidebar-playlists">
+        <div className="sidebar-section sidebar-playlists" {...order.handlers}>
           {playlists.length === 0 && <div className="sidebar-hint">No playlists yet</div>}
-          {playlists.map((p) => (
-            <SidebarPlaylist key={p.id} playlist={p} active={cur.view === VIEW.PLAYLIST && cur.params.id === p.id} />
+          {playlists.map((p, i) => (
+            <SidebarPlaylist
+              key={p.id}
+              playlist={p}
+              active={cur.view === VIEW.PLAYLIST && cur.params.id === p.id}
+              insertBefore={order.gap === i}
+              insertAfter={order.gap === playlists.length && i === playlists.length - 1}
+              onDragStart={(e) => order.startDrag(e, i)}
+            />
           ))}
         </div>
       </div>

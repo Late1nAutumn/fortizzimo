@@ -6,15 +6,24 @@ export function createPlaylistRepo(db, isOnline) {
       return db
         .prepare(
           `SELECT p.id, p.name, p.updated_at, (SELECT count(*) FROM playlist_entries e WHERE e.playlist_id = p.id) AS n
-           FROM playlists p ORDER BY p.name COLLATE NOCASE`,
+           FROM playlists p ORDER BY p.position, p.id`,
         )
         .all()
         .map((r) => ({ id: r.id, name: r.name, entryCount: r.n, updatedAt: r.updated_at }));
     },
     create(name) {
       const now = Date.now();
-      return Number(db.prepare('INSERT INTO playlists (name, created_at, updated_at) VALUES (?,?,?)').run(name, now, now).lastInsertRowid);
+      return Number(db
+        .prepare('INSERT INTO playlists (name, position, created_at, updated_at) VALUES (?, (SELECT coalesce(max(position), -1) + 1 FROM playlists), ?, ?)')
+        .run(name, now, now).lastInsertRowid);
     },
+    // Order of the playlists themselves. Playlists missing from ids keep their order after the listed ones.
+    setOrder: db.transaction((ids) => {
+      const all = db.prepare('SELECT id FROM playlists ORDER BY position, id').all().map((r) => r.id);
+      const listed = new Set(ids);
+      const upd = db.prepare('UPDATE playlists SET position = ? WHERE id = ?');
+      [...ids, ...all.filter((id) => !listed.has(id))].forEach((id, i) => upd.run(i, id));
+    }),
     rename(id, name) {
       db.prepare('UPDATE playlists SET name = ?, updated_at = ? WHERE id = ?').run(name, Date.now(), id);
     },

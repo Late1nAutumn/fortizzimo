@@ -7,6 +7,7 @@
   color: var(--text-dim);
   text-align: left;
   min-width: 0;
+  position: relative;
 }
 .sidebar-item:hover {
   background: var(--bg-hover);
@@ -20,6 +21,21 @@
   background: var(--bg-active);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+.sidebar-item--insert-before::before,
+.sidebar-item--insert-after::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  background: var(--accent);
+}
+.sidebar-item--insert-before::before {
+  top: 0;
+}
+.sidebar-item--insert-after::after {
+  bottom: 0;
 }
 .sidebar-item-icon {
   flex: none;

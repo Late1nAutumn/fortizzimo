@@ -46,3 +46,16 @@ export function moveItems(list, indexes, from, to) {
   rest.splice(rest.indexOf(list[to]) + (from < to ? 1 : 0), 0, ...picked);
   return rest;
 }
+
+/** Insertion gap (0..n) for a pointer at y: before the first row whose middle is below it. */
+export function gapAt(rows, y) {
+  const i = rows.findIndex((r) => y < (r.start + r.end) / 2);
+  return i < 0 ? rows.length : i;
+}
+
+/** Move the item at `from` into insertion gap `gap` (0..n, counted before the move). */
+export function moveToGap(list, from, gap) {
+  const rest = list.filter((_, i) => i !== from);
+  rest.splice(gap > from ? gap - 1 : gap, 0, list[from]);
+  return rest;
+}

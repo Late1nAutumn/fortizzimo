@@ -17,3 +17,11 @@ export async function addTracksToPlaylist(playlist, refs) {
 export function newPlaylistWithTracks(refs) {
   ui().openModal(MODAL.PLAYLIST_NAME, { mode: 'create', payload: { refs } });
 }
+
+export async function reorderPlaylists(ids) {
+  try {
+    await playlists.setOrder(ids);
+  } catch (e) {
+    ui().toast('error', e.message);
+  }
+}

@@ -973,6 +973,7 @@ sort_key = pad(disc_no||1, 3) + pad(track_no||9999, 4) + naturalKey(fileName) + 
 | `playlist:add` | `{id, refs?:TrackRef[], albumIds?:number[]}` | – |
 | `playlist:removeEntries` | `{id, entryIds}` | – |
 | `playlist:reorder` | `{id, entryIds}` | – |
+| `playlist:setOrder` | `{ids}` | – |
 | `queue:get` | – | `{items:[...entry-like], currentIndex}` |
 | `queue:replace` | `{refs|albumId|playlistId, startIndex}` | – （同时开始播放，FR-60） |
 | `queue:append` | `{refs|albumId}` | – |

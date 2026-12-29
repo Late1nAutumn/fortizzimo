@@ -55,7 +55,6 @@ export function albumMenu(album, ids = [album.id]) {
     { label: 'Add to Queue', onClick: () => report(queue.append(payload)) },
     { label: 'Add to Playlist...', onClick: () => ui().openModal(MODAL.ADD_TO_PLAYLIST, { payload }) },
     { label: 'Open Album', onClick: () => ui().navigate(VIEW.ALBUM_DETAIL, { id: album.id }) },
-    { label: 'Change Cover...', onClick: () => ui().openModal(MODAL.CHANGE_COVER, { albumId: album.id, title: album.title }) },
     { label: `Move to Category...${many}`, onClick: () => ui().openModal(MODAL.MOVE_TO_CATEGORY, { albumIds: ids }) },
     ...(album.categoryId != null || ids.length > 1
       ? [{ label: `Remove from Category${many}`, onClick: () => assignAlbums(ids, null) }]

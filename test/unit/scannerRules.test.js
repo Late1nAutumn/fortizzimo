@@ -128,14 +128,6 @@ describe('cover choice (library standard §6)', () => {
     const disc = discCoverCandidates({ dirRel: 'Al/CD2', firstTrackRelPath: 'Al/CD2/01.flac' }, imgs({ 'al/cd2': ['Al/CD2/disc2.png'] }));
     expect(disc.map((x) => x.relPath)).toEqual(['Al/CD2/01.flac', 'Al/CD2/disc2.png']);
   });
-
-  it('puts a user override first', () => {
-    const c = coverCandidates(
-      { primaryDirRel: 'a', firstTrackRelPath: null, override: { kind: COVER_SRC_KIND.FOLDER, relPath: 'a/x.png' } },
-      imgs({ a: ['a/cover.jpg'] }),
-    );
-    expect(c[0]).toMatchObject({ relPath: 'a/x.png', override: true });
-  });
 });
 
 describe('mojibake repair (FR-39)', () => {

@@ -519,7 +519,7 @@ CREATE VIRTUAL TABLE search_fts USING fts5(
 -- kind: 'track'(title+artist+album_artist+album) | 'album'(title+album_artist) | 'artist'(name)
 ```
 
-后续迁移：`002_cover_overrides.js`（FR-41b，见 5.5）、`003_categories.js`（`categories`、`category_albums`，FR-94，见 `categories.md`）。两者都以 `(library_id, group_key)` 引用专辑，不建到 `albums` 的外键。
+后续迁移：`002_cover_overrides.js`（手选封面，功能已移除，表由 `010` 删除）、`003_categories.js`（`categories`、`category_albums`，FR-94，见 `categories.md`）。分类以 `(library_id, group_key)` 引用专辑，不建到 `albums` 的外键。
 
 ### 4.2 稳定引用（播放列表 / 队列）
 
@@ -776,7 +776,6 @@ sort_key = pad(disc_no||1, 3) + pad(track_no||9999, 4) + naturalKey(fileName) + 
 3. 同目录或 `scans|artwork|covers?|art|booklet` 子目录（不区分大小写，只看一层）中的其他图片，按 `rankLooseImages` 打分排序（`COVER_SCORE`：文件名像封面 +3、像背面/碟面/歌词本 −4、近正方形 +2、宽幅 −3、编号最小 +1、在主目录 +0.5；同分取面积大者）。像素尺寸由 sharp `metadata()` 只读文件头获得，只在前两级都没有时才读。
 4. 都没有 → `cover_id = NULL`，渲染端显示 `fzimg://placeholder`。
 
-- 用户覆盖（FR-41b）：表 `cover_overrides(library_id, group_key, src_kind, src_rel_path)`，排在最前；`coverService` 提供候选列表（`cover:candidates`）、设置/恢复（`cover:set` / `cover:reset`），设置后只对该专辑跑一次 `coverPhase`（扫描进行中则延后到扫描的封面阶段）。候选图经 `fzimg://file|embedded/<libId>/<rel>` 预览，协议层只放行候选列表里的路径。
 - 共享目录（FR-41a）：`coverPhase` 统计每个 `primary_dir_key` 下的专辑数，≥ 2 即为共享目录，只取内嵌封面和与音频文件/专辑名同名的图片。
 
 其他：

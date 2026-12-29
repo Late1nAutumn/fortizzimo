@@ -7,8 +7,9 @@ import m006 from './migrations/006_skip_video_files.js';
 import m007 from './migrations/007_one_track_albums.js';
 import m008 from './migrations/008_album_name_cover.js';
 import m009 from './migrations/009_thumb_orientation.js';
+import m010 from './migrations/010_drop_cover_overrides.js';
 
-const MIGRATIONS = [m001, m002, m003, m004, m005, m006, m007, m008, m009];
+const MIGRATIONS = [m001, m002, m003, m004, m005, m006, m007, m008, m009, m010];
 
 export function migrate(db) {
   const current = db.pragma('user_version', { simple: true });

@@ -85,9 +85,6 @@ export const CH = Object.freeze({
   SETTINGS_GET_ALL: 'settings:getAll',
   SETTINGS_SET: 'settings:set',
   COVER_ORIGINAL: 'cover:original',
-  COVER_CANDIDATES: 'cover:candidates',
-  COVER_SET: 'cover:set',
-  COVER_RESET: 'cover:reset',
   TRACK_SHOW_IN_FOLDER: 'track:showInFolder',
 });
 

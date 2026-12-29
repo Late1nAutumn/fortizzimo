@@ -7,7 +7,6 @@ const DATA_TABLES = Object.freeze([
   'scan_runs',
   'category_albums',
   'categories',
-  'cover_overrides',
   'playlist_entries',
   'playlists',
   'queue_items',
@@ -32,8 +31,7 @@ const DATA_BOUND_SETTINGS = Object.freeze([
 ]);
 
 /**
- * Deletes all libraries, scan results, covers, playlists, queue, categories and cover overrides
- * (FR-99e). Music files on disk are never touched. Thumbnail files are removed by the caller.
+ * Deletes all libraries, scan results, covers, playlists, queue and categories (FR-99e). Music files on disk are never touched. Thumbnail files are removed by the caller.
  * @param {import('better-sqlite3').Database} db
  * @param {{includeSettings?: boolean}} opts
  */

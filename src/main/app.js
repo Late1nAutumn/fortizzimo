@@ -22,7 +22,6 @@ import {
   CJK_FONT,
   DEFAULT_CJK_FONT,
   DEFAULT_CLOSE_TO_TRAY,
-  COVER_SRC_KIND,
   UNCATEGORIZED,
   CATEGORY_NAME_MAX,
   HEALTH_EXPORT_FORMAT,
@@ -64,7 +63,6 @@ import { registerIpc } from './ipc/registerIpc.js';
 import { createMainWindow } from './window/mainWindow.js';
 import { createAppTray } from './window/tray.js';
 import { createTaskbarPreview } from './window/taskbarPreview.js';
-import { createCoverService } from './library/coverService.js';
 import { AppError, invalidArg } from './errors.js';
 import { int, str, oneOf, intList } from './ipc/validate.js';
 import { decodeWith } from '../scanner/encodingDetect.js';
@@ -120,7 +118,6 @@ export function startApp(paths) {
     scannerEntry: path.join(app.getAppPath(), 'out', 'main', 'scanner.js'),
     paths, vendor, libraryRepo, libraryService, scanRepo, log, scanLog,
   });
-  const coverService = createCoverService({ db, dataDir: paths.dataDir, libraryService, scanController, log: scanLog });
 
   const mpv = createMpvClient(vendor.mpvExe, playLog);
   const queue = createQueueService({ queueRepo, settings });
@@ -548,17 +545,6 @@ export function startApp(paths) {
       if (!validators[key]) throw invalidArg(`Unknown setting: ${key}`);
       settings.set(key, validators[key](value));
     },
-    [CH.COVER_CANDIDATES]: ({ albumId }) => coverService.candidates(int(albumId, 'albumId')),
-    [CH.COVER_SET]: async ({ albumId, kind, relPath }) => {
-      const r = await coverService.set(int(albumId, 'albumId'), oneOf(kind, [COVER_SRC_KIND.FOLDER, COVER_SRC_KIND.EMBEDDED], 'kind'), str(relPath, 'relPath'));
-      send(EV.LIBRARY_DATA_CHANGED, { libraryIds: null });
-      return r;
-    },
-    [CH.COVER_RESET]: async ({ albumId }) => {
-      const r = await coverService.reset(int(albumId, 'albumId'));
-      send(EV.LIBRARY_DATA_CHANGED, { libraryIds: null });
-      return r;
-    },
     [CH.TRACK_SHOW_IN_FOLDER]: ({ trackId }) => {
       const t = browseRepo.trackRow(int(trackId, 'trackId'));
       if (!t) throw invalidArg('Unknown track');
@@ -613,7 +599,7 @@ export function startApp(paths) {
   app.on('window-all-closed', () => shutdown());
 
   app.whenReady().then(async () => {
-    handleImageProtocol({ dataDir: paths.dataDir, browseRepo, libraryService, coverService });
+    handleImageProtocol({ dataDir: paths.dataDir, browseRepo, libraryService });
     win = createMainWindow({
       preloadPath: path.join(app.getAppPath(), 'out', 'preload', 'index.cjs'),
       rendererUrl: !app.isPackaged ? process.env.ELECTRON_RENDERER_URL : null,

@@ -73,9 +73,6 @@ export default function AlbumDetailView({ params }) {
           <button className="btn" onClick={() => openModal(MODAL.ADD_TO_PLAYLIST, { payload: { albumId: album.id } })}>
             <IconPlaylist size={14} /> Add to Playlist
           </button>
-          <button className="btn" onClick={() => openModal(MODAL.CHANGE_COVER, { albumId: album.id, title: album.title })}>
-            Change Cover
-          </button>
         </div>
       </div>
     </div>

@@ -26,16 +26,16 @@ export const FLOW_NODES = Object.freeze([
   { id: 'shared', kind: K.DECISION, col: 1, row: 9, lines: ['Folder unit holds 2+', 'albums or singles?'] },
   {
     id: 'sharedCover', kind: K.STEP, col: 2, row: 9,
-    lines: ['Shared folder cover', 'manual → embedded →', 'same-name image →', 'album-name image'],
+    lines: ['Shared folder cover', 'embedded →', 'same-name image →', 'album-name image'],
   },
   { id: 'isSingle', kind: K.DECISION, col: 1, row: 10, lines: ['Single?'] },
   {
     id: 'singleCover', kind: K.STEP, col: 0, row: 10,
-    lines: ['Single cover', 'manual → embedded →', 'cover/folder/front →', 'same-name → only image'],
+    lines: ['Single cover', 'embedded →', 'cover/folder/front →', 'same-name → only image'],
   },
   {
     id: 'albumCover', kind: K.STEP, col: 1, row: 11,
-    lines: ['Album cover', 'manual → cover/folder/front →', 'Disc 1 cover → embedded →', 'only image'],
+    lines: ['Album cover', 'cover/folder/front →', 'Disc 1 cover → embedded →', 'only image'],
   },
   { id: 'done', kind: K.TERMINAL, col: 1, row: 12, lines: ['Albums, singles, covers', 'and the Scan Report'] },
 ]);

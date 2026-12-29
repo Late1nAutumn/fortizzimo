@@ -314,20 +314,16 @@ export async function runScan(o) {
 }
 
 /**
- * Pick and thumbnail covers for albums with cover_checked = 0 (or only the given albums).
- * Exported for the main process (Change Cover...), which runs it for single albums.
+ * Pick and thumbnail covers for albums with cover_checked = 0.
  */
-export async function coverPhase({ db, dataDir, lib, addError, progress = () => {}, isCancelled = () => false, onLog = () => {}, albumIds = null }) {
+async function coverPhase({ db, dataDir, lib, addError, progress = () => {}, isCancelled = () => false, onLog = () => {} }) {
   const albums = db
     .prepare(
-      `SELECT a.id, a.title, a.primary_dir_key, a.group_key, a.is_single,
-        o.src_kind AS ov_kind, o.src_rel_path AS ov_rel
+      `SELECT a.id, a.title, a.primary_dir_key, a.is_single
        FROM albums a
-       LEFT JOIN cover_overrides o ON o.library_id = a.library_id AND o.group_key = a.group_key
        WHERE a.library_id = ? AND a.cover_checked = 0`,
     )
-    .all(lib.id)
-    .filter((a) => !albumIds || albumIds.includes(a.id));
+    .all(lib.id);
   if (!albums.length) {
     removeOrphans(db, dataDir, onLog);
     return;
@@ -432,7 +428,6 @@ export async function coverPhase({ db, dataDir, lib, addError, progress = () => 
           isSingle: !!a.is_single,
           sharedDir,
           trackRelPaths: [...new Set(rows.map((r) => r.rel_path))],
-          override: a.ov_kind ? { kind: a.ov_kind, relPath: a.ov_rel } : null,
         },
         imagesInDir,
       ),

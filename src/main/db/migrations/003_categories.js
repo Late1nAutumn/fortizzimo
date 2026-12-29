@@ -1,4 +1,4 @@
-// User-built category tree (FR-94). Albums are keyed like cover_overrides so the
+// User-built category tree (FR-94). Albums are keyed by (library_id, group_key) so the
 // assignment survives rescans; no FK to libraries so removed libraries keep theirs.
 export default `
 CREATE TABLE categories (

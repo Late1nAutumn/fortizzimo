@@ -25,7 +25,6 @@ function seed(db) {
   ).run();
   db.prepare(`INSERT INTO categories (id, parent_id, name, position, created_at) VALUES (1, NULL, 'C', 0, ?)`).run(now);
   db.prepare(`INSERT INTO category_albums (library_id, group_key, category_id, added_at) VALUES (1, 'a', 1, ?)`).run(now);
-  db.prepare(`INSERT INTO cover_overrides (library_id, group_key, src_kind, src_rel_path, updated_at) VALUES (1, 'a', 'file', 'a/c.jpg', ?)`).run(now);
   db.prepare(`INSERT INTO playlists (id, name, created_at, updated_at) VALUES (1, 'P', ?, ?)`).run(now, now);
   db.prepare(
     `INSERT INTO playlist_entries (playlist_id, position, library_id, rel_key, sub_index, added_at) VALUES (1, 0, 1, 'a/1.flac', 0, ?)`,
@@ -39,7 +38,7 @@ function seed(db) {
   set.run(`${SCAN_PARSER_VERSION_KEY_PREFIX}1`, '2');
 }
 
-const DATA = ['libraries', 'files', 'tracks', 'albums', 'categories', 'category_albums', 'cover_overrides', 'playlists', 'playlist_entries', 'queue_items'];
+const DATA = ['libraries', 'files', 'tracks', 'albums', 'categories', 'category_albums', 'playlists', 'playlist_entries', 'queue_items'];
 
 describe('reset all data (FR-99e)', () => {
   let db;

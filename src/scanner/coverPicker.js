@@ -91,14 +91,13 @@ const folder = (im) => ({ kind: COVER_SRC_KIND.FOLDER, relPath: im.relPath });
 
 /**
  * Ordered cover candidates for an album or single (docs/library-standard.md §6).
- * album: { title, primaryDirRel, disc1DirRel, firstTrackRelPath, isSingle, sharedDir, trackRelPaths, override }
+ * album: { title, primaryDirRel, disc1DirRel, firstTrackRelPath, isSingle, sharedDir, trackRelPaths }
  *   disc1DirRel: the "Disc 1" folder of a multi-disc album, else null
  *   sharedDir:   the directory unit holds more than one album / single (S-COV-6)
  * @param {(dirKey: string) => {relPath: string}[]} imagesInDir
  */
 export function coverCandidates(album, imagesInDir) {
   const out = [];
-  if (album.override) out.push({ kind: album.override.kind, relPath: album.override.relPath, override: true });
   const embedded = album.firstTrackRelPath ? [{ kind: COVER_SRC_KIND.EMBEDDED, relPath: album.firstTrackRelPath }] : [];
   const root = unitRootOf(album.primaryDirRel);
   const rootImages = imagesInDir(toRelKey(root));

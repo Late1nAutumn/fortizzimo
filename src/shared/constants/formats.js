@@ -31,8 +31,6 @@ export const FILE_NAME_INVALID_REPLACEMENT = '_';
 export const FILE_NAME_TRIM_RE = /^[\s.]+|[\s.]+$/g;
 // Windows Media Player downloads (S-COV-2). Their Folder.jpg is ignored too.
 export const WMP_ART_RE = /^albumart(?:small|_\{[0-9a-f-]+\}_(?:large|small))\.jpg$/i;
-// Subfolders offered by Change Cover... (manual choice only; never picked automatically).
-export const COVER_SUBDIR_RE = /^(scans|artwork|covers?|art|booklet|bk)$/i;
 // Selected cover smaller than this (short side, px) -> W-COVER-SMALL.
 export const COVER_MIN_SIDE = 300;
 
